@@ -79,7 +79,9 @@ ban-relative-imports = "all"
 [lint.isort]
 known-first-party = [
     "dis",
-    "patient_service"
+    "patient_service",
+    "report_service",
+    "gateway_service",
 ]
 combine-as-imports = true
 force-sort-within-sections = true

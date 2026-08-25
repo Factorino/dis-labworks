@@ -1,0 +1,44 @@
+# Example configuration file for gateway-service.
+# Copy this file to gateway-configs.toml and adjust values as needed.
+# Ports and upstream URLs are deployment-specific and come from .env / process
+# env instead (see .env.example) — those override the same keys here
+# (GATEWAY_API_PORT, GATEWAY_PATIENT_SERVICE_URL, GATEWAY_REPORT_SERVICE_URL).
+#
+# The file path is set via the CONFIG_PATH environment variable
+# (defaults to ./.config/gateway-configs.toml); .env's path via ENV_PATH
+# (defaults to ./.config/.env).
+
+[api]
+# Address the service listens on
+host = "0.0.0.0"
+# HTTP server port (normally overridden by .env's GATEWAY_API_PORT)
+port = 8080
+# Number of application workers
+workers = 1
+# Debug mode (do not enable in production)
+debug = false
+# Environment: "development", "production" or "testing"
+environment = "development"
+
+[api.cors]
+# Allowed origins. "*" allows all.
+allow_origins = ["*"]
+# Allow credentials (cookies, authorization) in CORS requests
+allow_credentials = false
+# Allowed HTTP methods. "*" allows all.
+allow_methods = ["*"]
+# Allowed headers. "*" allows all.
+allow_headers = ["*"]
+# Preflight request cache duration, in seconds
+max_age = 600
+
+[clients]
+# Base URL of patient-service. "patient-service" is the service name in
+# docker-compose.yml (dis-nw network) — used when gateway-service itself
+# runs in Docker. Overridden by GATEWAY_PATIENT_SERVICE_URL when running
+# on the host (already done for you by `just gateway-service`).
+patient_service_url = "http://patient-service:8000"
+# Base URL of report-service, same rules as above (GATEWAY_REPORT_SERVICE_URL).
+report_service_url = "http://report-service:8001"
+# Timeout (seconds) for requests to upstream services.
+timeout = 5.0

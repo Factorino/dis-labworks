@@ -21,9 +21,26 @@ generate-migration NAME:
 patient-service:
     PATIENT_DB_HOST=localhost uv run python -m patient_service.main.api
 
+report-service:
+    PATIENT_DB_HOST=localhost \
+    CONFIG_PATH=./.config/report-configs.toml \
+    uv run python -m report_service.main.api
+
+gateway-service:
+    GATEWAY_PATIENT_SERVICE_URL=http://localhost:8000 \
+    GATEWAY_REPORT_SERVICE_URL=http://localhost:8001 \
+    CONFIG_PATH=./.config/gateway-configs.toml \
+    uv run python -m gateway_service.main.api
+
 up-local:
+    #!/usr/bin/env bash
+    set -euo pipefail
     just migrate
-    just patient-service
+    trap 'kill 0' EXIT
+    just patient-service &
+    just report-service &
+    just gateway-service &
+    wait
 
 up:
     docker compose -f docker/docker-compose.yml --env-file=./.config/.env up --build

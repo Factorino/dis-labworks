@@ -1,0 +1,14 @@
+from dishka import BaseScope, Provider, Scope, from_context
+from dishka.dependency_source import CompositeDependencySource
+
+from gateway_service.main.config.api import APIConfig
+from gateway_service.main.config.clients import ClientsConfig
+from gateway_service.main.config.config import Config
+
+
+class ConfigProvider(Provider):
+    scope: BaseScope | None = Scope.APP
+
+    configs: CompositeDependencySource = (
+        from_context(Config) + from_context(APIConfig) + from_context(ClientsConfig)
+    )

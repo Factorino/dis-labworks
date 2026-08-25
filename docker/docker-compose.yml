@@ -24,6 +24,8 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+      args:
+        SERVICE_MODULE: patient_service.main.api
     restart: unless-stopped
     env_file:
       - ../.config/.env
@@ -38,6 +40,50 @@ services:
     depends_on:
       patient-db:
         condition: service_healthy
+
+  report-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE_MODULE: report_service.main.api
+    restart: unless-stopped
+    env_file:
+      - ../.config/.env
+    environment:
+      CONFIG_PATH: /app/.config/report-configs.toml
+    volumes:
+      - ../.config:/app/.config:ro
+    ports:
+      - "${REPORT_API_PORT:-8001}:8001"
+    networks:
+      - dis-nw
+    depends_on:
+      patient-db:
+        condition: service_healthy
+
+  gateway-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE_MODULE: gateway_service.main.api
+    restart: unless-stopped
+    env_file:
+      - ../.config/.env
+    environment:
+      CONFIG_PATH: /app/.config/gateway-configs.toml
+      GATEWAY_PATIENT_SERVICE_URL: http://patient-service:8000
+      GATEWAY_REPORT_SERVICE_URL: http://report-service:8001
+    volumes:
+      - ../.config:/app/.config:ro
+    ports:
+      - "${GATEWAY_API_PORT:-8080}:8080"
+    networks:
+      - dis-nw
+    depends_on:
+      - patient-service
+      - report-service
 
 networks:
   dis-nw:

@@ -19,6 +19,9 @@ RUN uv sync --frozen --no-dev
 
 ENV PATH="/app/.venv/bin:${PATH}"
 
+ARG SERVICE_MODULE=patient_service.main.api
+ENV SERVICE_MODULE=${SERVICE_MODULE}
+
 EXPOSE 8000
 
-CMD ["python", "-m", "patient_service.main.api"]
+CMD ["sh", "-c", "python -m ${SERVICE_MODULE}"]
