@@ -1,0 +1,46 @@
+from typing import TYPE_CHECKING, override
+
+from patient_service.application.dto.base import DTO
+from patient_service.application.dto.views.patient import PatientView
+from patient_service.application.errors.base import NotFoundError
+from patient_service.application.interfaces.interactor import Interactor
+from patient_service.application.interfaces.patient_repository import IPatientRepository
+from patient_service.application.interfaces.transaction_manager import (
+    AbstractTransactionManager,
+)
+from patient_service.domain.entities.patient_id import PatientId
+
+
+if TYPE_CHECKING:
+    from patient_service.domain.entities.patient import Patient
+
+
+class DischargePatientRequest(DTO):
+    patient_id: PatientId
+
+
+class DischargePatientResponse(DTO):
+    patient: PatientView
+
+
+class DischargePatient(Interactor[DischargePatientRequest, DischargePatientResponse]):
+    def __init__(
+        self,
+        patient_repository: IPatientRepository,
+        transaction_manager: AbstractTransactionManager,
+    ) -> None:
+        self._repo: IPatientRepository = patient_repository
+        self._txm: AbstractTransactionManager = transaction_manager
+
+    @override
+    async def execute(self, request: DischargePatientRequest) -> DischargePatientResponse:
+        patient: Patient | None = await self._repo.find_by_id(request.patient_id)
+        if patient is None:
+            raise NotFoundError(entity="Patient", uid=request.patient_id)
+
+        patient.discharge()
+
+        await self._repo.update(patient)
+        await self._txm.commit()
+
+        return DischargePatientResponse(patient=PatientView.from_domain(patient))

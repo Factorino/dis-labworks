@@ -1,0 +1,51 @@
+# Example configuration file for patient-service.
+# Copy this file to patient-configs.toml and adjust values as needed.
+# DB credentials, ports and db_host are deployment-specific and come from
+# .env / process env instead (see .env.example) — those override the same
+# keys here (PATIENT_DB_HOST/PORT/USERNAME/PASSWORD/NAME, PATIENT_API_PORT).
+#
+# The file path is set via the CONFIG_PATH environment variable
+# (defaults to ./.config/patient-configs.toml); .env's path via ENV_PATH
+# (defaults to ./.config/.env).
+
+[api]
+# Address the service listens on
+host = "0.0.0.0"
+# HTTP server port (normally overridden by .env's PATIENT_API_PORT)
+port = 8000
+# Number of application workers
+workers = 1
+# Debug mode (do not enable in production)
+debug = false
+# Environment: "development", "production" or "testing"
+environment = "development"
+
+[api.cors]
+# Allowed origins. "*" allows all.
+allow_origins = ["*"]
+# Allow credentials (cookies, authorization) in CORS requests
+allow_credentials = false
+# Allowed HTTP methods. "*" allows all.
+allow_methods = ["*"]
+# Allowed headers. "*" allows all.
+allow_headers = ["*"]
+# Preflight request cache duration, in seconds
+max_age = 600
+
+[database]
+# SQLAlchemy driver. For SQLite use a value with the "sqlite" prefix,
+# e.g. "sqlite+aiosqlite"; in that case db_path is used instead of host/port/etc.
+driver = "postgresql+psycopg"
+# Database host (not used for SQLite).
+# "patient-db" is the Postgres service name in docker-compose.yml (dis-nw network) —
+# used when patient-service itself runs in Docker. For running the service
+# on the host instead, don't edit this — set PATIENT_DB_HOST=localhost in the
+# environment (already done for you by `just patient-service`/`just generate-migration`).
+host = "patient-db"
+# Database port, username, password, db_name (not used for SQLite) are
+# normally overridden by .env / process env (PATIENT_DB_PORT/USERNAME/PASSWORD/NAME) —
+# the values below are just fallback defaults.
+port = 5432
+db_name = "patient-db"
+# Path to the SQLite file (used only if driver starts with "sqlite")
+db_path = "data/patient-db.sqlite"

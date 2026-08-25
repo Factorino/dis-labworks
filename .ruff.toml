@@ -77,7 +77,10 @@ mypy-init-return = true
 ban-relative-imports = "all"
 
 [lint.isort]
-known-first-party = ["dis",]
+known-first-party = [
+    "dis",
+    "patient_service"
+]
 combine-as-imports = true
 force-sort-within-sections = true
 lines-between-types = 1

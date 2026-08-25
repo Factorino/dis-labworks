@@ -1,0 +1,47 @@
+name: dis
+
+services:
+  patient-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PATIENT_DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${PATIENT_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${PATIENT_DB_NAME:-patient-db}
+    ports:
+      - "${PATIENT_DB_PORT:-5432}:5432"
+    volumes:
+      - patient-db-data:/var/lib/postgresql/data
+    networks:
+      - dis-nw
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PATIENT_DB_USERNAME:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  patient-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../.config/.env
+    environment:
+      CONFIG_PATH: /app/.config/patient-configs.toml
+    volumes:
+      - ../.config:/app/.config:ro
+    ports:
+      - "${PATIENT_API_PORT:-8000}:8000"
+    networks:
+      - dis-nw
+    depends_on:
+      patient-db:
+        condition: service_healthy
+
+networks:
+  dis-nw:
+    name: dis-nw
+
+volumes:
+  patient-db-data:
