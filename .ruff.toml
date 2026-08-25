@@ -82,6 +82,7 @@ known-first-party = [
     "patient_service",
     "report_service",
     "gateway_service",
+    "storage_service",
 ]
 combine-as-imports = true
 force-sort-within-sections = true

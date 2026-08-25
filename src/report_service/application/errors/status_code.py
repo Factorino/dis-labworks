@@ -7,3 +7,4 @@ class StatusCode(StrEnum):
     APPLICATION_ERROR = auto()
     INTERNAL_ERROR = auto()
     UNEXPECTED_ERROR = auto()
+    UPSTREAM_SERVICE_ERROR = auto()

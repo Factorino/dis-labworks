@@ -1,0 +1,56 @@
+# Example configuration file for storage-service.
+# Copy this file to storage-configs.toml and adjust values as needed.
+# Port and storage root are deployment-specific and come from .env / process
+# env instead (see .env.example) — those override the same keys here
+# (STORAGE_API_PORT, STORAGE_ROOT_PATH, STORAGE_MAX_FILE_SIZE_MB).
+#
+# The file path is set via the CONFIG_PATH environment variable
+# (defaults to ./.config/storage-configs.toml); .env's path via ENV_PATH
+# (defaults to ./.config/.env).
+
+[api]
+# Address the service listens on
+host = "0.0.0.0"
+# HTTP server port (normally overridden by .env's STORAGE_API_PORT)
+port = 8002
+# Number of application workers
+workers = 1
+# Debug mode (do not enable in production)
+debug = false
+# Environment: "development", "production" or "testing"
+environment = "development"
+
+[api.cors]
+# Allowed origins. "*" allows all.
+allow_origins = ["*"]
+# Allow credentials (cookies, authorization) in CORS requests
+allow_credentials = false
+# Allowed HTTP methods. "*" allows all.
+allow_methods = ["*"]
+# Allowed headers. "*" allows all.
+allow_headers = ["*"]
+# Preflight request cache duration, in seconds
+max_age = 600
+
+[storage]
+# Root directory of the local file storage. In Docker it is a named volume
+# mounted at /app/storage (set via STORAGE_ROOT_PATH); on the host the
+# relative path below is used instead.
+root_path = "data/storage"
+# Maximum size of a single stored file, in megabytes.
+max_file_size_mb = 16
+
+[logging]
+# Root log level: DEBUG / INFO / WARNING / ERROR (env: STORAGE_LOG_LEVEL).
+level = "INFO"
+# JSON lines when true (structlog JSONRenderer), colored console output when false
+# (env: STORAGE_LOG_JSON).
+json_format = true
+
+[tracing]
+# Header carrying the trace id across services; a new id is generated when the
+# request has none (env: TRACE_ID_HEADER — keep it identical for every service).
+trace_id_header = "X-Trace-Id"
+# Reject requests without the header instead of generating an id
+# (env: STORAGE_TRACE_ID_REQUIRED).
+trace_id_required = false

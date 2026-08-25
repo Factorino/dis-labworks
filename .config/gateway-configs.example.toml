@@ -42,3 +42,18 @@ max_age = 600
 patient_service_url = "http://patient-service:8000"
 # Timeout (seconds) for requests to the upstream service.
 timeout = 5.0
+
+[logging]
+# Root log level: DEBUG / INFO / WARNING / ERROR (env: GATEWAY_LOG_LEVEL).
+level = "INFO"
+# JSON lines when true (structlog JSONRenderer), colored console output when false
+# (env: GATEWAY_LOG_JSON).
+json_format = true
+
+[tracing]
+# Header carrying the trace id across services; a new id is generated when the
+# request has none (env: TRACE_ID_HEADER — keep it identical for every service).
+trace_id_header = "X-Trace-Id"
+# Reject requests without the header instead of generating an id
+# (env: GATEWAY_TRACE_ID_REQUIRED).
+trace_id_required = false

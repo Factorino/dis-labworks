@@ -5,18 +5,21 @@ from patient_service.main.config.api import APIConfig
 from patient_service.main.config.clients import ClientsConfig
 from patient_service.main.config.config import Config
 from patient_service.main.config.database import DatabaseConfig
+from patient_service.main.config.tracing import TracingConfig
 from patient_service.main.di.providers.clients import ClientsProvider
 from patient_service.main.di.providers.config import ConfigProvider
 from patient_service.main.di.providers.database import DatabaseProvider
 from patient_service.main.di.providers.http_clients import HttpClientsProvider
 from patient_service.main.di.providers.interactors import InteractorsProvider
 from patient_service.main.di.providers.repositories import RepositoriesProvider
+from patient_service.main.di.providers.tracing import TracingProvider
 
 
 def create_container(config: Config) -> AsyncContainer:
     providers: list[Provider] = [
         FastapiProvider(),
         ConfigProvider(),
+        TracingProvider(),
         DatabaseProvider(),
         InteractorsProvider(),
         RepositoriesProvider(),
@@ -27,6 +30,7 @@ def create_container(config: Config) -> AsyncContainer:
     context: dict[type, object] = {
         Config: config,
         APIConfig: config.api,
+        TracingConfig: config.tracing,
         DatabaseConfig: config.database,
         ClientsConfig: config.clients,
     }

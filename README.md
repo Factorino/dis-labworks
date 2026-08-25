@@ -20,6 +20,15 @@
   запрашивает данные у `report-service` по HTTP (аналог RestTemplate) и возвращает результат
   клиенту. В Docker `report-service` не публикуется на хост — доступен только внутри
   сети `dis-nw`.
+- ЛР 04: сервис `storage-service` — файловое хранилище с абстракцией `IFileStorage` и одной
+  реализацией поверх локальной ФС. `report-service` сериализует отчёт по пациентам в CSV и
+  отправляет его в `storage-service` по HTTP (multipart), возвращая метаданные сохранённого
+  файла; `patient-service` пробрасывает тот же ответ дальше. Точка входа —
+  `POST /reports/patients/export` у `patient-service` (эндпоинты `/reports/*`, как и в ЛР 03,
+  через шлюз не проксируются). Каждому запросу присваивается trace id (заголовок
+  `X-Trace-Id`, при отсутствии генерируется и прокидывается дальше при вызовах между
+  сервисами) и логируется в структурированном виде (structlog) вместе с остальными
+  деталями запроса.
 
 ## Конфигурация
 
@@ -30,6 +39,7 @@ cp .config/.env.example .config/.env
 cp .config/patient-configs.example.toml .config/patient-configs.toml
 cp .config/report-configs.example.toml .config/report-configs.toml
 cp .config/gateway-configs.example.toml .config/gateway-configs.toml
+cp .config/storage-configs.example.toml .config/storage-configs.toml
 ```
 
 - `.config/.env` — credentials и порты (не коммитится). Читают docker compose (поднимает
@@ -45,9 +55,17 @@ cp .config/gateway-configs.example.toml .config/gateway-configs.toml
   разумеется, слушается локально).
 - `.config/gateway-configs.toml` — конфиг gateway-service (api, clients — базовый URL и таймаут
   для patient-service).
+- `.config/storage-configs.toml` — конфиг storage-service (api, storage — корневой каталог
+  хранилища `root_path` и лимит размера файла). В Docker корень переопределяется на
+  `/app/storage` (`STORAGE_ROOT_PATH`) — это именованный том `storage-data`.
+- `.config/report-configs.toml` — помимо api/database содержит `[clients]` — базовый URL и
+  таймаут клиента к storage-service (`REPORT_STORAGE_SERVICE_URL`), куда уходит CSV-отчёт.
 - `.config/patient-configs.toml` — помимо api/database содержит `[clients]` — базовый URL и
   таймаут клиента к report-service (`PATIENT_REPORT_SERVICE_URL`), через который patient-service
   сам получает данные для `/reports/*`.
+- Каждый сервис (`patient`/`report`/`gateway`/`storage`) также читает секции `[logging]`
+  (уровень и JSON/консольный формат — `*_LOG_LEVEL`/`*_LOG_JSON`) и `[tracing]` (заголовок
+  trace id и обязателен ли он — `TRACE_ID_HEADER`/`*_TRACE_ID_REQUIRED`).
 
 Пути переопределяются переменными `CONFIG_PATH` и `ENV_PATH` (по умолчанию
 `./.config/<service>-configs.toml` и `./.config/.env`).
@@ -70,20 +88,20 @@ just dev-env    # установить зависимости
 just up-local   # БД в Docker + миграции + все три сервиса на хосте
 ```
 
-`just up-local` сам вызывает `just migrate`, затем поднимает patient-service, report-service и
-gateway-service параллельно в одном терминале (Ctrl+C останавливает все три). Поднять сервис по
-отдельности (например, чтобы перезапустить только один) можно через `just patient-service` /
-`just report-service` / `just gateway-service`.
+`just up-local` сам вызывает `just migrate`, затем поднимает patient-service, report-service,
+storage-service и gateway-service параллельно в одном терминале (Ctrl+C останавливает все
+четыре). Поднять сервис по отдельности (например, чтобы перезапустить только один) можно через
+`just patient-service` / `just report-service` / `just storage-service` / `just gateway-service`.
 
 При `just up`/`up-silent` миграции нужно применить
 отдельно (до или после подъёма сервиса): `just migrate` — выполняется в контейнере, бьёт по
 `patient-db` внутри докер-сети независимо от того, где крутится сам сервис. Для генерации новой
 миграции: `just generate-migration NAME` (запускается с хоста).
 
-Swagger UI: http://localhost:8000/docs (patient-service), http://localhost:8080/docs
-(gateway-service — единая точка входа для Postman/клиентов). `report-service` наружу
-не публикуется — он доступен только внутри сети `dis-nw` (а при `just up-local`, где он
-крутится прямо на хосте, — на http://localhost:8001/docs).
+Swagger UI: http://localhost:8000/docs (patient-service), http://localhost:8002/docs
+(storage-service), http://localhost:8080/docs (gateway-service — единая точка входа для
+Postman/клиентов). `report-service` наружу не публикуется — он доступен только внутри сети
+`dis-nw` (а при `just up-local`, где он крутится прямо на хосте, — на http://localhost:8001/docs).
 
 Остановить: `just down` (контейнеры) / `just clear` (контейнеры + volume с данными БД).
 

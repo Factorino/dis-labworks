@@ -1,6 +1,8 @@
 from datetime import datetime
 
 from patient_service.application.dto.base import DTO
+from patient_service.application.dto.enums import ContentType
+from patient_service.application.types import FileSize
 from patient_service.domain.entities.patient_id import PatientId
 from patient_service.domain.enums import PatientStatus
 
@@ -26,3 +28,14 @@ class StatusCount(DTO):
 
 class PatientsStatusSummaryResponse(DTO):
     summary: list[StatusCount]
+
+
+class StoredFileDTO(DTO):
+    name: str
+    size: FileSize
+    content_type: ContentType
+    created_at: datetime
+
+
+class ExportPatientsReportResponse(DTO):
+    file: StoredFileDTO

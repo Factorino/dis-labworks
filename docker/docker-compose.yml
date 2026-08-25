@@ -55,6 +55,7 @@ services:
       - ../.config/.env
     environment:
       CONFIG_PATH: /app/.config/report-configs.toml
+      REPORT_STORAGE_SERVICE_URL: http://storage-service:8002
     volumes:
       - ../.config:/app/.config:ro
     # Internal only: patient-service reaches it over dis-nw — not an entry point,
@@ -64,6 +65,28 @@ services:
     depends_on:
       patient-db:
         condition: service_healthy
+      storage-service:
+        condition: service_started
+
+  storage-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE_MODULE: storage_service.main.api
+    restart: unless-stopped
+    env_file:
+      - ../.config/.env
+    environment:
+      CONFIG_PATH: /app/.config/storage-configs.toml
+      STORAGE_ROOT_PATH: /app/storage
+    volumes:
+      - ../.config:/app/.config:ro
+      - storage-data:/app/storage
+    ports:
+      - "${STORAGE_API_PORT:-8002}:8002"
+    networks:
+      - dis-nw
 
   gateway-service:
     build:
@@ -92,3 +115,4 @@ networks:
 
 volumes:
   patient-db-data:
+  storage-data:

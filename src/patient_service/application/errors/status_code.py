@@ -7,3 +7,4 @@ class StatusCode(StrEnum):
     UNEXPECTED_ERROR = auto()
     NOT_FOUND_ERROR = auto()
     ALREADY_EXISTS_ERROR = auto()
+    UPSTREAM_SERVICE_ERROR = auto()

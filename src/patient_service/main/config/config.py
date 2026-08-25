@@ -15,6 +15,8 @@ from patient_service.main.config.api import APIConfig
 from patient_service.main.config.base import BaseConfig
 from patient_service.main.config.clients import ClientsConfig
 from patient_service.main.config.database import DatabaseConfig
+from patient_service.main.config.logging import LoggingConfig
+from patient_service.main.config.tracing import TracingConfig
 
 
 DEFAULT_CONFIG_PATH: Final[str] = "./.config/patient-configs.toml"
@@ -54,6 +56,8 @@ class _AliasEnvSource(PydanticBaseSettingsSource):
 
 class Config(BaseConfig):
     api: APIConfig = Field(default_factory=APIConfig)
+    logging: LoggingConfig = Field(default_factory=LoggingConfig)
+    tracing: TracingConfig = Field(default_factory=TracingConfig)
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     clients: ClientsConfig = Field(default_factory=ClientsConfig)
 

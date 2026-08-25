@@ -1,15 +1,18 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from dishka.integrations.fastapi import setup_dishka
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 import uvicorn
 
+from report_service.application.errors.base import AppError
 from report_service.main.config.config import Config, load_config
 from report_service.main.di.container import create_container
+from report_service.main.logs import configure_logging
 from report_service.presentation.api.handlers.error import app_error_handler
+from report_service.presentation.api.middlewares.tracing import TracingMiddleware
 from report_service.presentation.api.routes import router as api_router
 
 
@@ -24,6 +27,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 def create_app(config: Config) -> FastAPI:
+    configure_logging(config.logging)
+
     app = FastAPI(
         title="Report Service API",
         version="1.0.0",
@@ -34,13 +39,20 @@ def create_app(config: Config) -> FastAPI:
     )
 
     container: AsyncContainer = create_container(config)
-    setup_dishka(container, app)
 
+    # Middlewares run in reverse registration order, so CORS ends up outermost and
+    # tracing innermost — the latter needs the dishka container to already be set up.
+    _include_tracing(app, config)
+    setup_dishka(container, app)
     _include_middlewares(app, config)
     _include_routers(app)
     _include_handlers(app)
 
     return app
+
+
+def _include_tracing(app: FastAPI, config: Config) -> None:
+    app.add_middleware(TracingMiddleware, trace_id_header=config.tracing.trace_id_header)
 
 
 def _include_middlewares(app: FastAPI, config: Config) -> None:
@@ -59,6 +71,7 @@ def _include_routers(app: FastAPI) -> None:
 
 
 def _include_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(Exception, app_error_handler)
 
 
@@ -68,6 +81,7 @@ def app_factory() -> FastAPI:
 
 def main() -> None:
     config: Config = load_config()
+    log_config: dict[str, Any] = configure_logging(config.logging)
 
     uvicorn.run(
         "report_service.main.api:app_factory",
@@ -76,6 +90,8 @@ def main() -> None:
         port=config.api.port,
         reload=config.api.debug,
         workers=config.api.workers,
+        log_config=log_config,
+        access_log=False,
     )
 
 

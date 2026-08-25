@@ -4,6 +4,7 @@ from dishka import BaseScope, Provider, Scope, provide
 
 from gateway_service.infrastructure.clients.http.base import PatientServiceHttpClient
 from gateway_service.main.config.clients import ClientsConfig
+from gateway_service.main.config.tracing import TracingConfig
 
 
 class HttpClientsProvider(Provider):
@@ -11,10 +12,12 @@ class HttpClientsProvider(Provider):
 
     @provide
     async def patient_service_http_client(
-        self, config: ClientsConfig
+        self, config: ClientsConfig, tracing_config: TracingConfig
     ) -> AsyncIterator[PatientServiceHttpClient]:
         client = PatientServiceHttpClient(
-            base_url=config.patient_service_url, timeout=config.timeout
+            trace_id_header=tracing_config.trace_id_header,
+            base_url=config.patient_service_url,
+            timeout=config.timeout,
         )
         yield client
         await client.aclose()

@@ -1,9 +1,13 @@
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 
 from patient_service.application.dto.report import (
+    ExportPatientsReportResponse,
     PatientsReportResponse,
     PatientsStatusSummaryResponse,
+)
+from patient_service.application.interactors.report.export_patients_report import (
+    ExportPatientsReport,
 )
 from patient_service.application.interactors.report.list_patients_report import (
     ListPatientsReport,
@@ -27,4 +31,11 @@ async def list_patients_report(
 async def patients_status_summary(
     interactor: FromDishka[PatientsStatusSummary],
 ) -> PatientsStatusSummaryResponse:
+    return await interactor.execute()
+
+
+@router.post("/patients/export", status_code=status.HTTP_201_CREATED)
+async def export_patients_report(
+    interactor: FromDishka[ExportPatientsReport],
+) -> ExportPatientsReportResponse:
     return await interactor.execute()

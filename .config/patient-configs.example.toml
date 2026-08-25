@@ -60,3 +60,18 @@ db_path = "data/patient-db.sqlite"
 report_service_url = "http://report-service:8001"
 # Timeout (seconds) for requests to report-service.
 timeout = 5.0
+
+[logging]
+# Root log level: DEBUG / INFO / WARNING / ERROR (env: PATIENT_LOG_LEVEL).
+level = "INFO"
+# JSON lines when true (structlog JSONRenderer), colored console output when false
+# (env: PATIENT_LOG_JSON).
+json_format = true
+
+[tracing]
+# Header carrying the trace id across services; a new id is generated when the
+# request has none (env: TRACE_ID_HEADER — keep it identical for every service).
+trace_id_header = "X-Trace-Id"
+# Reject requests without the header instead of generating an id
+# (env: PATIENT_TRACE_ID_REQUIRED).
+trace_id_required = false

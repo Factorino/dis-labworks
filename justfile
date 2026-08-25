@@ -25,8 +25,13 @@ patient-service:
 
 report-service:
     PATIENT_DB_HOST=localhost \
+    REPORT_STORAGE_SERVICE_URL=http://localhost:8002 \
     CONFIG_PATH=./.config/report-configs.toml \
     uv run python -m report_service.main.api
+
+storage-service:
+    CONFIG_PATH=./.config/storage-configs.toml \
+    uv run python -m storage_service.main.api
 
 gateway-service:
     GATEWAY_PATIENT_SERVICE_URL=http://localhost:8000 \
@@ -40,6 +45,7 @@ up-local:
     trap 'kill 0' EXIT
     just patient-service &
     just report-service &
+    just storage-service &
     just gateway-service &
     wait
 

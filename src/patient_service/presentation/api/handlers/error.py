@@ -5,6 +5,7 @@ from typing import Any, Final
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+import structlog
 
 from patient_service.application.errors.base import (
     AlreadyExistsError,
@@ -12,7 +13,10 @@ from patient_service.application.errors.base import (
     NotFoundError,
     UnexpectedError,
 )
+from patient_service.application.errors.upstream import UpstreamServiceError
 from patient_service.domain.errors.base import AppError, DomainError, ValidationError
+from patient_service.infrastructure.errors.base import InfrastructureError
+from patient_service.infrastructure.tracing.errors import MissingTraceIdError
 
 
 _ERROR_STATUS_CODE: Final[Mapping[type[AppError], int]] = MappingProxyType(
@@ -21,14 +25,21 @@ _ERROR_STATUS_CODE: Final[Mapping[type[AppError], int]] = MappingProxyType(
         ValidationError: status.HTTP_400_BAD_REQUEST,
         DomainError: status.HTTP_400_BAD_REQUEST,
         # Application errors — base
+        MissingTraceIdError: status.HTTP_400_BAD_REQUEST,
         NotFoundError: status.HTTP_404_NOT_FOUND,
         AlreadyExistsError: status.HTTP_409_CONFLICT,
+        UpstreamServiceError: status.HTTP_502_BAD_GATEWAY,
         InternalError: status.HTTP_500_INTERNAL_SERVER_ERROR,
         UnexpectedError: status.HTTP_500_INTERNAL_SERVER_ERROR,
+        # Infrastructure errors
+        InfrastructureError: status.HTTP_500_INTERNAL_SERVER_ERROR,
         # Fallback
         AppError: status.HTTP_500_INTERNAL_SERVER_ERROR,
     }
 )
+
+
+_logger: structlog.stdlib.BoundLogger = structlog.stdlib.get_logger(__name__)
 
 
 class ErrorResponse(BaseModel):
@@ -71,4 +82,18 @@ async def app_error_handler(_request: Request, exception: Exception) -> JSONResp
         detail=error_detail,
     ).model_dump(mode="json")
 
+    await _log_error(error, error_status_code, error_response)
+
     return JSONResponse(status_code=error_status_code, content=error_response)
+
+
+async def _log_error(
+    error: AppError,
+    error_status_code: int,
+    error_response: dict[str, Any],
+) -> None:
+    if error_status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR:
+        await _logger.aerror("request.failed", exc_info=error, **error_response)
+        return
+
+    await _logger.awarning("request.failed", **error_response)

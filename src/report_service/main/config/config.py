@@ -13,7 +13,10 @@ from pydantic_settings import (
 
 from report_service.main.config.api import APIConfig
 from report_service.main.config.base import BaseConfig
+from report_service.main.config.clients import ClientsConfig
 from report_service.main.config.database import DatabaseConfig
+from report_service.main.config.logging import LoggingConfig
+from report_service.main.config.tracing import TracingConfig
 
 
 DEFAULT_CONFIG_PATH: Final[str] = "./.config/report-configs.toml"
@@ -53,7 +56,10 @@ class _AliasEnvSource(PydanticBaseSettingsSource):
 
 class Config(BaseConfig):
     api: APIConfig = Field(default_factory=APIConfig)
+    logging: LoggingConfig = Field(default_factory=LoggingConfig)
+    tracing: TracingConfig = Field(default_factory=TracingConfig)
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
+    clients: ClientsConfig = Field(default_factory=ClientsConfig)
 
     @classmethod
     @override
