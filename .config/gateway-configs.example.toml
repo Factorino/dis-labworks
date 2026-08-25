@@ -2,7 +2,7 @@
 # Copy this file to gateway-configs.toml and adjust values as needed.
 # Ports and upstream URLs are deployment-specific and come from .env / process
 # env instead (see .env.example) — those override the same keys here
-# (GATEWAY_API_PORT, GATEWAY_PATIENT_SERVICE_URL, GATEWAY_REPORT_SERVICE_URL).
+# (GATEWAY_API_PORT, GATEWAY_PATIENT_SERVICE_URL).
 #
 # The file path is set via the CONFIG_PATH environment variable
 # (defaults to ./.config/gateway-configs.toml); .env's path via ENV_PATH
@@ -37,8 +37,8 @@ max_age = 600
 # docker-compose.yml (dis-nw network) — used when gateway-service itself
 # runs in Docker. Overridden by GATEWAY_PATIENT_SERVICE_URL when running
 # on the host (already done for you by `just gateway-service`).
+# The gateway no longer proxies to report-service directly — reports are
+# fetched by patient-service, which the gateway routes to as usual.
 patient_service_url = "http://patient-service:8000"
-# Base URL of report-service, same rules as above (GATEWAY_REPORT_SERVICE_URL).
-report_service_url = "http://report-service:8001"
-# Timeout (seconds) for requests to upstream services.
+# Timeout (seconds) for requests to the upstream service.
 timeout = 5.0

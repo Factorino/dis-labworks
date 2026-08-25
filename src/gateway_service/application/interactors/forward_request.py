@@ -31,7 +31,3 @@ class ForwardRequest(Interactor[ForwardRequestData, ProxyResponse]):
 
 class PatientForwardRequest(ForwardRequest):
     pass
-
-
-class ReportForwardRequest(ForwardRequest):
-    pass

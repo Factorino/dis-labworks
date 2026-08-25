@@ -24,7 +24,3 @@ class IProxyClient(Protocol):
 
 class IPatientServiceClient(IProxyClient, Protocol):
     pass
-
-
-class IReportServiceClient(IProxyClient, Protocol):
-    pass

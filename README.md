@@ -15,6 +15,11 @@
 - ЛР 01: сервис `patient-service` — учёт пациентов (приём, лечение, выписка) с PostgreSQL.
 - ЛР 02: сервис `report-service` — отчёты (список пациентов, сводка по статусам) поверх той же
   БД, и `gateway-service` — единая точка входа, проксирующая запросы к обоим сервисам по HTTP.
+- ЛР 03: `gateway-service` больше не проксирует напрямую к `report-service` — снаружи он
+  недоступен. Эндпоинты `/reports/*` теперь отдаёт `patient-service`: он сам
+  запрашивает данные у `report-service` по HTTP (аналог RestTemplate) и возвращает результат
+  клиенту. В Docker `report-service` не публикуется на хост — доступен только внутри
+  сети `dis-nw`.
 
 ## Конфигурация
 
@@ -35,9 +40,14 @@ cp .config/gateway-configs.example.toml .config/gateway-configs.toml
   хоста** добавляйте `PATIENT_DB_HOST=localhost` перед командой — переопределит `host` без
   правки файла (`just patient-service`/`just generate-migration` делают это сами).
 - `.config/report-configs.toml` — конфиг report-service (api, database). Читает ту же БД, что и
-  patient-service — переопределяется теми же `PATIENT_DB_*`.
-- `.config/gateway-configs.toml` — конфиг gateway-service (api, clients — базовые URL и таймаут
-  для patient-service/report-service).
+  patient-service — переопределяется теми же `PATIENT_DB_*`. В Docker наружу не публикуется —
+  доступен только внутри сети `dis-nw` (при запуске `just report-service` на хосте порт,
+  разумеется, слушается локально).
+- `.config/gateway-configs.toml` — конфиг gateway-service (api, clients — базовый URL и таймаут
+  для patient-service).
+- `.config/patient-configs.toml` — помимо api/database содержит `[clients]` — базовый URL и
+  таймаут клиента к report-service (`PATIENT_REPORT_SERVICE_URL`), через который patient-service
+  сам получает данные для `/reports/*`.
 
 Пути переопределяются переменными `CONFIG_PATH` и `ENV_PATH` (по умолчанию
 `./.config/<service>-configs.toml` и `./.config/.env`).
@@ -70,9 +80,10 @@ gateway-service параллельно в одном терминале (Ctrl+C 
 `patient-db` внутри докер-сети независимо от того, где крутится сам сервис. Для генерации новой
 миграции: `just generate-migration NAME` (запускается с хоста).
 
-Swagger UI: http://localhost:8000/docs (patient-service),
-http://localhost:8001/docs (report-service), http://localhost:8080/docs (gateway-service —
-единая точка входа для Postman/клиентов).
+Swagger UI: http://localhost:8000/docs (patient-service), http://localhost:8080/docs
+(gateway-service — единая точка входа для Postman/клиентов). `report-service` наружу
+не публикуется — он доступен только внутри сети `dis-nw` (а при `just up-local`, где он
+крутится прямо на хосте, — на http://localhost:8001/docs).
 
 Остановить: `just down` (контейнеры) / `just clear` (контейнеры + volume с данными БД).
 

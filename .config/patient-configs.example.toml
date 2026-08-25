@@ -2,7 +2,8 @@
 # Copy this file to patient-configs.toml and adjust values as needed.
 # DB credentials, ports and db_host are deployment-specific and come from
 # .env / process env instead (see .env.example) — those override the same
-# keys here (PATIENT_DB_HOST/PORT/USERNAME/PASSWORD/NAME, PATIENT_API_PORT).
+# keys here (PATIENT_DB_HOST/PORT/USERNAME/PASSWORD/NAME, PATIENT_API_PORT,
+# PATIENT_REPORT_SERVICE_URL).
 #
 # The file path is set via the CONFIG_PATH environment variable
 # (defaults to ./.config/patient-configs.toml); .env's path via ENV_PATH
@@ -49,3 +50,13 @@ port = 5432
 db_name = "patient-db"
 # Path to the SQLite file (used only if driver starts with "sqlite")
 db_path = "data/patient-db.sqlite"
+
+[clients]
+# Base URL of report-service. "report-service" is its name in the dis-nw
+# Docker network; for running patient-service on the host, set
+# PATIENT_REPORT_SERVICE_URL=http://localhost:8001 instead. patient-service
+# calls report-service directly to serve /reports/* — it is no longer
+# reachable through the gateway.
+report_service_url = "http://report-service:8001"
+# Timeout (seconds) for requests to report-service.
+timeout = 5.0

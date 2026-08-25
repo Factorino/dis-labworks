@@ -11,7 +11,7 @@ up-patient-db:
 
 migrate:
     just up-patient-db
-    docker compose -f docker/docker-compose.yml --env-file=./.config/.env run --rm --build patient-service alembic -c alembic.patient.ini upgrade head
+    docker compose -f docker/docker-compose.yml --env-file=./.config/.env run --rm --no-deps --build patient-service alembic -c alembic.patient.ini upgrade head
 
 generate-migration NAME:
     just up-patient-db
@@ -19,7 +19,9 @@ generate-migration NAME:
     PATIENT_DB_HOST=localhost alembic -c alembic.patient.ini revision --autogenerate -m "{{NAME}}"
 
 patient-service:
-    PATIENT_DB_HOST=localhost uv run python -m patient_service.main.api
+    PATIENT_DB_HOST=localhost \
+    PATIENT_REPORT_SERVICE_URL=http://localhost:8001 \
+    uv run python -m patient_service.main.api
 
 report-service:
     PATIENT_DB_HOST=localhost \
@@ -28,7 +30,6 @@ report-service:
 
 gateway-service:
     GATEWAY_PATIENT_SERVICE_URL=http://localhost:8000 \
-    GATEWAY_REPORT_SERVICE_URL=http://localhost:8001 \
     CONFIG_PATH=./.config/gateway-configs.toml \
     uv run python -m gateway_service.main.api
 

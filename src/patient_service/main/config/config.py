@@ -13,6 +13,7 @@ from pydantic_settings import (
 
 from patient_service.main.config.api import APIConfig
 from patient_service.main.config.base import BaseConfig
+from patient_service.main.config.clients import ClientsConfig
 from patient_service.main.config.database import DatabaseConfig
 
 
@@ -54,6 +55,7 @@ class _AliasEnvSource(PydanticBaseSettingsSource):
 class Config(BaseConfig):
     api: APIConfig = Field(default_factory=APIConfig)
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
+    clients: ClientsConfig = Field(default_factory=ClientsConfig)
 
     @classmethod
     @override

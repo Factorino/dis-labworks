@@ -31,6 +31,7 @@ services:
       - ../.config/.env
     environment:
       CONFIG_PATH: /app/.config/patient-configs.toml
+      PATIENT_REPORT_SERVICE_URL: http://report-service:8001
     volumes:
       - ../.config:/app/.config:ro
     ports:
@@ -40,6 +41,8 @@ services:
     depends_on:
       patient-db:
         condition: service_healthy
+      report-service:
+        condition: service_started
 
   report-service:
     build:
@@ -54,8 +57,8 @@ services:
       CONFIG_PATH: /app/.config/report-configs.toml
     volumes:
       - ../.config:/app/.config:ro
-    ports:
-      - "${REPORT_API_PORT:-8001}:8001"
+    # Internal only: patient-service reaches it over dis-nw — not an entry point,
+    # so its HTTP API is not published to the host.
     networks:
       - dis-nw
     depends_on:
@@ -74,7 +77,6 @@ services:
     environment:
       CONFIG_PATH: /app/.config/gateway-configs.toml
       GATEWAY_PATIENT_SERVICE_URL: http://patient-service:8000
-      GATEWAY_REPORT_SERVICE_URL: http://report-service:8001
     volumes:
       - ../.config:/app/.config:ro
     ports:
@@ -83,7 +85,6 @@ services:
       - dis-nw
     depends_on:
       - patient-service
-      - report-service
 
 networks:
   dis-nw:
