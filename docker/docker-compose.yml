@@ -20,6 +20,25 @@ services:
       timeout: 5s
       retries: 10
 
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_UI_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - dis-nw
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
   patient-service:
     build:
       context: ..
@@ -55,7 +74,7 @@ services:
       - ../.config/.env
     environment:
       CONFIG_PATH: /app/.config/report-configs.toml
-      REPORT_STORAGE_SERVICE_URL: http://storage-service:8002
+      REPORT_BROKER_URL: amqp://${RABBITMQ_USERNAME:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672/
     volumes:
       - ../.config:/app/.config:ro
     # Internal only: patient-service reaches it over dis-nw — not an entry point,
@@ -65,8 +84,8 @@ services:
     depends_on:
       patient-db:
         condition: service_healthy
-      storage-service:
-        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   storage-service:
     build:
@@ -80,6 +99,7 @@ services:
     environment:
       CONFIG_PATH: /app/.config/storage-configs.toml
       STORAGE_ROOT_PATH: /app/storage
+      STORAGE_BROKER_URL: amqp://${RABBITMQ_USERNAME:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672/
     volumes:
       - ../.config:/app/.config:ro
       - storage-data:/app/storage
@@ -87,6 +107,9 @@ services:
       - "${STORAGE_API_PORT:-8002}:8002"
     networks:
       - dis-nw
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
   gateway-service:
     build:
@@ -116,3 +139,4 @@ networks:
 volumes:
   patient-db-data:
   storage-data:
+  rabbitmq-data:

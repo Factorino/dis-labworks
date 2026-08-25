@@ -2,12 +2,15 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
+from aio_pika.abc import AbstractRobustConnection
 from dishka.integrations.fastapi import setup_dishka
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 import uvicorn
 
 from storage_service.domain.errors.base import AppError
+from storage_service.infrastructure.broker.consumer import ReportFileConsumer
+from storage_service.main.config.broker import BrokerConfig
 from storage_service.main.config.config import Config, load_config
 from storage_service.main.di.container import create_container
 from storage_service.main.logs import configure_logging
@@ -22,8 +25,18 @@ if TYPE_CHECKING:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    container: AsyncContainer = app.state.dishka_container
+    consumer = ReportFileConsumer(
+        await container.get(AbstractRobustConnection),
+        container,
+        await container.get(BrokerConfig),
+    )
+    await consumer.start()
+
     yield
-    await app.state.dishka_container.close()
+
+    await consumer.stop()
+    await container.close()
 
 
 def create_app(config: Config) -> FastAPI:

@@ -29,6 +29,14 @@
   `X-Trace-Id`, при отсутствии генерируется и прокидывается дальше при вызовах между
   сервисами) и логируется в структурированном виде (structlog) вместе с остальными
   деталями запроса.
+- ЛР 05: CSV-отчёт уходит из `report-service` в `storage-service` не по HTTP, а через
+  RabbitMQ: `report-service` публикует его в topic exchange `dis.reports`, а
+  `storage-service` читает очередь `storage.report-files` и сохраняет файл в хранилище.
+  Прямого HTTP-клиента к `storage-service` у `report-service` больше нет. Экспорт стал
+  асинхронным: `POST /reports/patients/export` отвечает `202 Accepted` и метаданными
+  опубликованного отчёта, не дожидаясь его сохранения. Trace id едет в заголовке
+  сообщения и восстанавливается в логах консьюмера. Сообщения, которые обработать не
+  удалось, после `delivery_limit` попыток уходят в `storage.report-files.dlq`.
 
 ## Конфигурация
 
@@ -43,8 +51,9 @@ cp .config/storage-configs.example.toml .config/storage-configs.toml
 ```
 
 - `.config/.env` — credentials и порты (не коммитится). Читают docker compose (поднимает
-  `patient-db`) и сами сервисы (переопределяют одноимённые ключи `PATIENT_DB_*`/
-  `PATIENT_API_PORT`/`REPORT_API_PORT`/`GATEWAY_API_PORT` в соответствующих `*-configs.toml`).
+  `patient-db` и `rabbitmq`) и сами сервисы (переопределяют одноимённые ключи `PATIENT_DB_*`/
+  `RABBITMQ_*`/`PATIENT_API_PORT`/`REPORT_API_PORT`/`GATEWAY_API_PORT` в соответствующих
+  `*-configs.toml`).
 - `.config/patient-configs.toml` — основной конфиг patient-service (api, database), без секретов.
   По умолчанию `database.host = "patient-db"` — для запуска в Docker. При запуске сервиса **с
   хоста** добавляйте `PATIENT_DB_HOST=localhost` перед командой — переопределит `host` без
@@ -58,8 +67,10 @@ cp .config/storage-configs.example.toml .config/storage-configs.toml
 - `.config/storage-configs.toml` — конфиг storage-service (api, storage — корневой каталог
   хранилища `root_path` и лимит размера файла). В Docker корень переопределяется на
   `/app/storage` (`STORAGE_ROOT_PATH`) — это именованный том `storage-data`.
-- `.config/report-configs.toml` — помимо api/database содержит `[clients]` — базовый URL и
-  таймаут клиента к storage-service (`REPORT_STORAGE_SERVICE_URL`), куда уходит CSV-отчёт.
+- `.config/report-configs.toml` и `.config/storage-configs.toml` — помимо прочего содержат
+  секцию `[broker]`: подключение к RabbitMQ (`REPORT_BROKER_URL`/`STORAGE_BROKER_URL`),
+  exchange и routing key, а у storage-service ещё очередь, dead letter exchange/queue,
+  `prefetch_count` и `delivery_limit`.
 - `.config/patient-configs.toml` — помимо api/database содержит `[clients]` — базовый URL и
   таймаут клиента к report-service (`PATIENT_REPORT_SERVICE_URL`), через который patient-service
   сам получает данные для `/reports/*`.
@@ -72,16 +83,16 @@ cp .config/storage-configs.example.toml .config/storage-configs.toml
 
 ## Запуск
 
-Два варианта, оба поднимают Postgres в Docker:
+Два варианта, оба поднимают Postgres и RabbitMQ в Docker:
 
-**Всё в Docker** (все сервисы + БД в одной сети `dis-nw`):
+**Всё в Docker** (все сервисы + БД + брокер в одной сети `dis-nw`):
 
 ```bash
 just up          # в терминале, с логами
 just up-silent   # в фоне
 ```
 
-**Сервисы локально, БД в Docker** (для разработки):
+**Сервисы локально, БД и брокер в Docker** (для разработки):
 
 ```bash
 just dev-env    # установить зависимости
@@ -92,6 +103,8 @@ just up-local   # БД в Docker + миграции + все три сервис
 storage-service и gateway-service параллельно в одном терминале (Ctrl+C останавливает все
 четыре). Поднять сервис по отдельности (например, чтобы перезапустить только один) можно через
 `just patient-service` / `just report-service` / `just storage-service` / `just gateway-service`.
+`just report-service` и `just storage-service` сами поднимают брокер (`just up-broker`) и ходят
+в него на `localhost:5672`; отдельно его можно запустить той же командой.
 
 При `just up`/`up-silent` миграции нужно применить
 отдельно (до или после подъёма сервиса): `just migrate` — выполняется в контейнере, бьёт по
@@ -103,7 +116,20 @@ Swagger UI: http://localhost:8000/docs (patient-service), http://localhost:8002/
 Postman/клиентов). `report-service` наружу не публикуется — он доступен только внутри сети
 `dis-nw` (а при `just up-local`, где он крутится прямо на хосте, — на http://localhost:8001/docs).
 
-Остановить: `just down` (контейнеры) / `just clear` (контейнеры + volume с данными БД).
+Экспорт отчёта в файловое хранилище:
+
+```bash
+curl -X POST http://localhost:8000/reports/patients/export   # 202, дальше через очередь
+curl http://localhost:8002/files                             # список файлов в хранилище
+curl http://localhost:8002/files/<file-name>                 # скачать CSV
+```
+
+Очередь видна в RabbitMQ UI: http://localhost:15672 (guest/guest). Если остановить
+`storage-service`, экспорт всё равно вернёт `202` — сообщения накопятся в
+`storage.report-files` и обработаются после запуска сервиса.
+
+Остановить: `just down` (контейнеры) / `just clear` (контейнеры + volume'ы с данными БД,
+хранилища и брокера).
 
 ## Прочее
 

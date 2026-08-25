@@ -4,8 +4,8 @@ from report_service.application.interactors.export_patients_report import Export
 from report_service.application.interactors.list_patients import ListPatients
 from report_service.application.interactors.patients_status_summary import PatientsStatusSummary
 from report_service.application.interfaces.patient_reader import IPatientReader
+from report_service.application.interfaces.report_publisher import IReportPublisher
 from report_service.application.interfaces.report_serializer import IReportSerializer
-from report_service.application.interfaces.storage_client import IStorageClient
 
 
 class InteractorsProvider(Provider):
@@ -24,6 +24,6 @@ class InteractorsProvider(Provider):
         self,
         patient_reader: IPatientReader,
         report_serializer: IReportSerializer,
-        storage_client: IStorageClient,
+        report_publisher: IReportPublisher,
     ) -> ExportPatientsReport:
-        return ExportPatientsReport(patient_reader, report_serializer, storage_client)
+        return ExportPatientsReport(patient_reader, report_serializer, report_publisher)

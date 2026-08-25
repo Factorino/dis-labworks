@@ -5,24 +5,26 @@ from uuid import uuid4
 import structlog
 
 from report_service.application.dto.base import DTO
-from report_service.application.dto.file import StoredFileDTO
+from report_service.application.dto.enums import ContentType
 from report_service.application.interfaces.interactor import Interactor
 from report_service.application.interfaces.patient_reader import IPatientReader
+from report_service.application.interfaces.report_publisher import IReportPublisher
 from report_service.application.interfaces.report_serializer import IReportSerializer
-from report_service.application.interfaces.storage_client import IStorageClient
-from report_service.application.types import FileName
+from report_service.application.types import FileContent, FileName, FileSize
 
 
 if TYPE_CHECKING:
     from report_service.application.dto.report import PatientsReportResponse
-    from report_service.application.types import FileContent
 
 
 _logger: structlog.stdlib.BoundLogger = structlog.stdlib.get_logger(__name__)
 
 
 class ExportPatientsReportResponse(DTO):
-    file: StoredFileDTO
+    file_name: str
+    size: FileSize
+    content_type: ContentType
+    published_at: datetime
 
 
 class ExportPatientsReport(Interactor[None, ExportPatientsReportResponse]):
@@ -34,11 +36,11 @@ class ExportPatientsReport(Interactor[None, ExportPatientsReportResponse]):
         self,
         patient_reader: IPatientReader,
         report_serializer: IReportSerializer,
-        storage_client: IStorageClient,
+        report_publisher: IReportPublisher,
     ) -> None:
         self._reader: IPatientReader = patient_reader
         self._serializer: IReportSerializer = report_serializer
-        self._storage: IStorageClient = storage_client
+        self._publisher: IReportPublisher = report_publisher
 
     @override
     async def execute(self, request: None = None) -> ExportPatientsReportResponse:
@@ -53,14 +55,15 @@ class ExportPatientsReport(Interactor[None, ExportPatientsReportResponse]):
             size=len(content),
         )
 
-        stored_file: StoredFileDTO = await self._storage.save_file(
-            file_name,
-            content,
-            self._serializer.content_type,
-        )
-        await _logger.ainfo("report.stored", file_name=stored_file.name, size=stored_file.size)
+        content_type: ContentType = self._serializer.content_type
+        await self._publisher.publish(file_name, content, content_type)
 
-        return ExportPatientsReportResponse(file=stored_file)
+        return ExportPatientsReportResponse(
+            file_name=file_name,
+            size=FileSize(len(content)),
+            content_type=content_type,
+            published_at=datetime.now(tz=UTC),
+        )
 
     def _build_file_name(self) -> FileName:
         timestamp: str = datetime.now(tz=UTC).strftime(self._TIMESTAMP_FORMAT)

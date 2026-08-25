@@ -8,7 +8,7 @@ from pydantic import BaseModel
 import structlog
 
 from report_service.application.errors.base import AppError, InternalError, UnexpectedError
-from report_service.application.errors.upstream import UpstreamServiceError
+from report_service.application.errors.broker import ReportPublishError
 from report_service.infrastructure.errors.base import InfrastructureError
 from report_service.infrastructure.tracing.errors import MissingTraceIdError
 
@@ -16,7 +16,7 @@ from report_service.infrastructure.tracing.errors import MissingTraceIdError
 _ERROR_STATUS_CODE: Final[Mapping[type[AppError], int]] = MappingProxyType(
     {
         MissingTraceIdError: status.HTTP_400_BAD_REQUEST,
-        UpstreamServiceError: status.HTTP_502_BAD_GATEWAY,
+        ReportPublishError: status.HTTP_502_BAD_GATEWAY,
         InternalError: status.HTTP_500_INTERNAL_SERVER_ERROR,
         UnexpectedError: status.HTTP_500_INTERNAL_SERVER_ERROR,
         # Infrastructure errors

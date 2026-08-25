@@ -13,6 +13,7 @@ from pydantic_settings import (
 
 from storage_service.main.config.api import APIConfig
 from storage_service.main.config.base import BaseConfig
+from storage_service.main.config.broker import BrokerConfig
 from storage_service.main.config.logging import LoggingConfig
 from storage_service.main.config.storage import StorageConfig
 from storage_service.main.config.tracing import TracingConfig
@@ -55,6 +56,7 @@ class _AliasEnvSource(PydanticBaseSettingsSource):
 
 class Config(BaseConfig):
     api: APIConfig = Field(default_factory=APIConfig)
+    broker: BrokerConfig = Field(default_factory=BrokerConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
     tracing: TracingConfig = Field(default_factory=TracingConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)

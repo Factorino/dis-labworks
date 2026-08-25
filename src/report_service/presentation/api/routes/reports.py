@@ -28,7 +28,7 @@ async def patients_status_summary(
     return await interactor.execute()
 
 
-@router.post("/patients/export", status_code=status.HTTP_201_CREATED)
+@router.post("/patients/export", status_code=status.HTTP_202_ACCEPTED)
 async def export_patients_report(
     interactor: FromDishka[ExportPatientsReport],
 ) -> ExportPatientsReportResponse:

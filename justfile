@@ -9,6 +9,9 @@ lint:
 up-patient-db:
     docker compose -f docker/docker-compose.yml --env-file=./.config/.env up patient-db -d
 
+up-broker:
+    docker compose -f docker/docker-compose.yml --env-file=./.config/.env up rabbitmq -d
+
 migrate:
     just up-patient-db
     docker compose -f docker/docker-compose.yml --env-file=./.config/.env run --rm --no-deps --build patient-service alembic -c alembic.patient.ini upgrade head
@@ -24,12 +27,15 @@ patient-service:
     uv run python -m patient_service.main.api
 
 report-service:
+    just up-broker
     PATIENT_DB_HOST=localhost \
-    REPORT_STORAGE_SERVICE_URL=http://localhost:8002 \
+    REPORT_BROKER_URL=amqp://guest:guest@localhost:5672/ \
     CONFIG_PATH=./.config/report-configs.toml \
     uv run python -m report_service.main.api
 
 storage-service:
+    just up-broker
+    STORAGE_BROKER_URL=amqp://guest:guest@localhost:5672/ \
     CONFIG_PATH=./.config/storage-configs.toml \
     uv run python -m storage_service.main.api
 

@@ -40,6 +40,25 @@ root_path = "data/storage"
 # Maximum size of a single stored file, in megabytes.
 max_file_size_mb = 16
 
+[broker]
+# RabbitMQ connection (env: STORAGE_BROKER_URL). "rabbitmq" is the broker service
+# name in the dis-nw Docker network; for running storage-service on the host, set
+# STORAGE_BROKER_URL=amqp://guest:guest@localhost:5672/ instead (already done for
+# you by `just storage-service`).
+url = "amqp://guest:guest@rabbitmq:5672/"
+# Topology the consumer declares on startup: the reports exchange, the queue
+# storage-service reads, and a dead letter exchange/queue for messages it could
+# not handle.
+exchange = "dis.reports"
+dead_letter_exchange = "dis.reports.dlx"
+queue = "storage.report-files"
+dead_letter_queue = "storage.report-files.dlq"
+routing_key = "report.file.created"
+# How many messages the consumer prefetches before acknowledging the previous ones.
+prefetch_count = 10
+# How many times a message is redelivered before it goes to the dead letter queue.
+delivery_limit = 3
+
 [logging]
 # Root log level: DEBUG / INFO / WARNING / ERROR (env: STORAGE_LOG_LEVEL).
 level = "INFO"

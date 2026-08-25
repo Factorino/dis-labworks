@@ -30,12 +30,8 @@ class PatientsStatusSummaryResponse(DTO):
     summary: list[StatusCount]
 
 
-class StoredFileDTO(DTO):
-    name: str
+class ExportPatientsReportResponse(DTO):
+    file_name: str
     size: FileSize
     content_type: ContentType
-    created_at: datetime
-
-
-class ExportPatientsReportResponse(DTO):
-    file: StoredFileDTO
+    published_at: datetime

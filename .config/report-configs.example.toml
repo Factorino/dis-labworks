@@ -46,14 +46,18 @@ host = "patient-db"
 port = 5432
 db_name = "patient-db"
 
-[clients]
-# Base URL of storage-service. "storage-service" is its name in the dis-nw
-# Docker network; for running report-service on the host, set
-# REPORT_STORAGE_SERVICE_URL=http://localhost:8002 instead. report-service
-# serializes the patients report into CSV and uploads it there.
-storage_service_url = "http://storage-service:8002"
-# Timeout (seconds) for requests to storage-service.
-timeout = 5.0
+[broker]
+# RabbitMQ connection (env: REPORT_BROKER_URL). "rabbitmq" is the broker service
+# name in the dis-nw Docker network; for running report-service on the host, set
+# REPORT_BROKER_URL=amqp://guest:guest@localhost:5672/ instead (already done for
+# you by `just report-service`). report-service serializes the patients report
+# into CSV and publishes it there.
+url = "amqp://guest:guest@rabbitmq:5672/"
+# Exchange and routing key the CSV report is published with.
+exchange = "dis.reports"
+routing_key = "report.file.created"
+# Timeout (seconds) for a single publish.
+publish_timeout = 5.0
 
 [logging]
 # Root log level: DEBUG / INFO / WARNING / ERROR (env: REPORT_LOG_LEVEL).
