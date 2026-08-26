@@ -58,7 +58,11 @@ db_path = "data/patient-db.sqlite"
 # calls report-service directly to serve /reports/* — it is no longer
 # reachable through the gateway.
 report_service_url = "http://report-service:8001"
-# Timeout (seconds) for requests to report-service.
+# Base URL of storage-service. Since ЛР6 it is not published on the host at all,
+# so patient-service is the only way to reach stored reports (ЛР7). On the host set
+# PATIENT_STORAGE_SERVICE_URL=http://localhost:8002 instead.
+storage_service_url = "http://storage-service:8002"
+# Timeout (seconds) for requests to report-service and storage-service.
 timeout = 5.0
 
 [logging]

@@ -35,3 +35,7 @@ class TracedAsyncClient(httpx.AsyncClient):
 
 class ReportServiceHttpClient(TracedAsyncClient):
     pass
+
+
+class StorageServiceHttpClient(TracedAsyncClient):
+    pass

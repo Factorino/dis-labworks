@@ -43,6 +43,10 @@
   `IIdentityProvider`. Всё, кроме `/auth/*`, требует заголовка
   `Authorization: Bearer <token>`. `storage-service` (вслед за `report-service`) больше не
   публикуется на хост: снаружи остались только шлюз, `patient-service` и `auth-service`.
+- ЛР 07: `patient-service` сам ходит в файловое хранилище — `GET /reports/files` отдаёт список
+  выгруженных отчётов, `GET /reports/files/{name}` скачивает CSV. Запрос к хранилищу
+  асинхронный (`await` поверх httpx), новый исходящий клиент `IStorageClient` стоит рядом с
+  `IReportClient`. Хранилище наружу закрыто, поэтому это единственный путь к файлам.
 
 ## Конфигурация
 
@@ -85,9 +89,10 @@ just gen-keys
   секцию `[broker]`: подключение к RabbitMQ (`REPORT_BROKER_URL`/`STORAGE_BROKER_URL`),
   exchange и routing key, а у storage-service ещё очередь, dead letter exchange/queue,
   `prefetch_count` и `delivery_limit`.
-- `.config/patient-configs.toml` — помимо api/database содержит `[clients]` — базовый URL и
-  таймаут клиента к report-service (`PATIENT_REPORT_SERVICE_URL`), через который patient-service
-  сам получает данные для `/reports/*`.
+- `.config/patient-configs.toml` — помимо api/database содержит `[clients]` — базовые URL и
+  таймаут клиентов к report-service (`PATIENT_REPORT_SERVICE_URL`) и storage-service
+  (`PATIENT_STORAGE_SERVICE_URL`): через первый patient-service получает данные для
+  `/reports/*`, через второй — сами файлы отчётов (ЛР 07).
 - `.config/auth-configs.toml` — конфиг auth-service (api, database, jwt). Своя БД `auth-db`
   в отдельном контейнере (`AUTH_DB_*`, на хосте порт 5433) — с БД пациентов он не
   пересекается. Секция `[jwt]` — алгоритм, пути к ключам и время жизни токенов.
@@ -141,41 +146,6 @@ Postman/клиентов), http://localhost:8000/docs (patient-service), http://
 (auth-service). `report-service` и `storage-service` с ЛР 06 наружу не публикуются — они
 доступны только внутри сети `dis-nw` (при `just up-local`, где они крутятся прямо на хосте, —
 на http://localhost:8001/docs и http://localhost:8002/docs).
-
-## Авторизация (ЛР 06)
-
-Токен выдаёт `auth-service`; `gateway-service` и `patient-service` его проверяют. Всё, кроме
-`/auth/*`, требует заголовка `Authorization: Bearer <token>` — иначе `401` с
-`WWW-Authenticate: Bearer`.
-
-```bash
-curl -X POST localhost:8080/auth/register -H 'Content-Type: application/json' \
-     -d '{"username":"doctor","password":"password123"}'
-
-TOKEN=$(curl -s -X POST localhost:8080/auth/login \
-     -d 'username=doctor&password=password123' | jq -r .access_token)
-
-curl -i localhost:8080/patients                                     # 401, до patient-service не дойдёт
-curl -i localhost:8080/patients -H "Authorization: Bearer $TOKEN"   # 200
-curl -i localhost:8000/reports/patients                             # 401 — мимо шлюза тоже закрыто
-curl -i localhost:8080/patients -H 'Authorization: Bearer garbage'  # 401
-curl localhost:8080/auth/me -H "Authorization: Bearer $TOKEN"       # кто я
-```
-
-`access_token` живёт 15 минут, `refresh_token` — 7 дней; обновление — `POST /auth/refresh`
-с телом `{"refresh_token": "..."}`. Инвалидации токенов нет (упрощённый вариант): выданный
-токен действителен до истечения срока.
-
-Ключи создаются `just gen-keys` в `.config/secrets/`. Приватный нужен только auth-service,
-остальные читают `public.pem` — путь задаётся в секции `[auth]` их конфигов.
-
-Экспорт отчёта в файловое хранилище (ЛР 04–ЛР 05):
-
-```bash
-curl -X POST localhost:8000/reports/patients/export -H "Authorization: Bearer $TOKEN"  # 202
-docker compose -f docker/docker-compose.yml --env-file=./.config/.env \
-  exec storage-service ls /app/storage   # файлы в хранилище (порт 8002 наружу закрыт)
-```
 
 Очередь видна в RabbitMQ UI: http://localhost:15672 (guest/guest). Если остановить
 `storage-service`, экспорт всё равно вернёт `202` — сообщения накопятся в

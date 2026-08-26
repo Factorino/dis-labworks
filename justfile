@@ -42,6 +42,7 @@ generate-auth-migration NAME:
 patient-service:
     PATIENT_DB_HOST=localhost \
     PATIENT_REPORT_SERVICE_URL=http://localhost:8001 \
+    PATIENT_STORAGE_SERVICE_URL=http://localhost:8002 \
     uv run python -m patient_service.main.api
 
 report-service:

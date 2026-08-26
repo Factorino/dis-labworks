@@ -9,15 +9,18 @@ from patient_service.application.interactors.patient.prescribe_treatment import 
 from patient_service.application.interactors.report.export_patients_report import (
     ExportPatientsReport,
 )
+from patient_service.application.interactors.report.get_report_file import GetReportFile
 from patient_service.application.interactors.report.list_patients_report import (
     ListPatientsReport,
 )
+from patient_service.application.interactors.report.list_report_files import ListReportFiles
 from patient_service.application.interactors.report.patients_status_summary import (
     PatientsStatusSummary,
 )
 from patient_service.application.interfaces.auth import IIdentityProvider
 from patient_service.application.interfaces.patient_repository import IPatientRepository
 from patient_service.application.interfaces.report_client import IReportClient
+from patient_service.application.interfaces.storage_client import IStorageClient
 from patient_service.application.interfaces.transaction_manager import (
     AbstractTransactionManager,
 )
@@ -101,3 +104,19 @@ class InteractorsProvider(Provider):
         report_client: IReportClient,
     ) -> ExportPatientsReport:
         return ExportPatientsReport(identity_provider, report_client)
+
+    @provide
+    def list_report_files(
+        self,
+        identity_provider: IIdentityProvider,
+        storage_client: IStorageClient,
+    ) -> ListReportFiles:
+        return ListReportFiles(identity_provider, storage_client)
+
+    @provide
+    def get_report_file(
+        self,
+        identity_provider: IIdentityProvider,
+        storage_client: IStorageClient,
+    ) -> GetReportFile:
+        return GetReportFile(identity_provider, storage_client)
