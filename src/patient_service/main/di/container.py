@@ -6,6 +6,7 @@ from patient_service.main.config.auth import AuthConfig
 from patient_service.main.config.clients import ClientsConfig
 from patient_service.main.config.config import Config
 from patient_service.main.config.database import DatabaseConfig
+from patient_service.main.config.sorting import SortingConfig
 from patient_service.main.config.tracing import TracingConfig
 from patient_service.main.di.providers.auth import AuthProvider
 from patient_service.main.di.providers.clients import ClientsProvider
@@ -14,6 +15,7 @@ from patient_service.main.di.providers.database import DatabaseProvider
 from patient_service.main.di.providers.http_clients import HttpClientsProvider
 from patient_service.main.di.providers.interactors import InteractorsProvider
 from patient_service.main.di.providers.repositories import RepositoriesProvider
+from patient_service.main.di.providers.sorting import SortingProvider
 from patient_service.main.di.providers.tracing import TracingProvider
 
 
@@ -28,6 +30,7 @@ def create_container(config: Config) -> AsyncContainer:
         HttpClientsProvider(),
         ClientsProvider(),
         AuthProvider(),
+        SortingProvider(),
     ]
 
     context: dict[type, object] = {
@@ -37,6 +40,7 @@ def create_container(config: Config) -> AsyncContainer:
         DatabaseConfig: config.database,
         ClientsConfig: config.clients,
         AuthConfig: config.auth,
+        SortingConfig: config.sorting,
     }
 
     return make_async_container(*providers, context=context)

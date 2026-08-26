@@ -90,3 +90,20 @@ public_key_path = "./.config/secrets/public.pem"
 # Header and scheme carrying the access token on incoming requests.
 header = "Authorization"
 scheme = "Bearer"
+
+[sorting]
+# Parallel merge sort (parallel_sort library) used by GET /patients?sort_by=...
+# Default backend when the request does not name one: "sequential", "thread" or
+# "process". Threads never speed pure-Python sorting up (the GIL serialises bytecode);
+# processes do, above min_parallel_size. See `just bench-sort`.
+backend = "process"
+# Default worker count when the request does not pass ?threads=
+workers = 4
+# Upper bound for ?threads= — without it one request could ask for thousands of processes
+max_workers = 32
+# Below this many patients the pool costs more than the sort saves, and the service
+# quietly sorts sequentially (the response says so in sort.backend)
+min_parallel_size = 10000
+# Process start method. Leave unset to pick forkserver where available, otherwise spawn:
+# forking a service that already holds an event loop and connections invites deadlocks.
+# mp_start_method = "forkserver"

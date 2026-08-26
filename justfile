@@ -12,6 +12,9 @@ lint:
     ruff check --fix
     mypy
 
+bench-sort:
+    uv run python scripts/bench_sort.py
+
 up-patient-db:
     docker compose -f docker/docker-compose.yml --env-file=./.config/.env up patient-db -d
 

@@ -6,6 +6,7 @@ from patient_service.main.config.auth import AuthConfig
 from patient_service.main.config.clients import ClientsConfig
 from patient_service.main.config.config import Config
 from patient_service.main.config.database import DatabaseConfig
+from patient_service.main.config.sorting import SortingConfig
 from patient_service.main.config.tracing import TracingConfig
 
 
@@ -19,4 +20,5 @@ class ConfigProvider(Provider):
         + from_context(DatabaseConfig)
         + from_context(ClientsConfig)
         + from_context(AuthConfig)
+        + from_context(SortingConfig)
     )

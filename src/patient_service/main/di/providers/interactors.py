@@ -19,6 +19,7 @@ from patient_service.application.interactors.report.patients_status_summary impo
 )
 from patient_service.application.interfaces.auth import IIdentityProvider
 from patient_service.application.interfaces.patient_repository import IPatientRepository
+from patient_service.application.interfaces.patient_sorter import IPatientSorter
 from patient_service.application.interfaces.report_client import IReportClient
 from patient_service.application.interfaces.storage_client import IStorageClient
 from patient_service.application.interfaces.transaction_manager import (
@@ -51,8 +52,9 @@ class InteractorsProvider(Provider):
         self,
         identity_provider: IIdentityProvider,
         patient_repository: IPatientRepository,
+        patient_sorter: IPatientSorter,
     ) -> ListPatients:
-        return ListPatients(identity_provider, patient_repository)
+        return ListPatients(identity_provider, patient_repository, patient_sorter)
 
     @provide
     def prescribe_treatment(

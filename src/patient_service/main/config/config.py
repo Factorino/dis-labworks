@@ -17,6 +17,7 @@ from patient_service.main.config.base import BaseConfig
 from patient_service.main.config.clients import ClientsConfig
 from patient_service.main.config.database import DatabaseConfig
 from patient_service.main.config.logging import LoggingConfig
+from patient_service.main.config.sorting import SortingConfig
 from patient_service.main.config.tracing import TracingConfig
 
 
@@ -62,6 +63,7 @@ class Config(BaseConfig):
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     clients: ClientsConfig = Field(default_factory=ClientsConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
+    sorting: SortingConfig = Field(default_factory=SortingConfig)
 
     @classmethod
     @override

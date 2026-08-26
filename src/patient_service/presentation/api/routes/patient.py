@@ -3,6 +3,8 @@ from typing import Annotated
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Query, status
 
+from parallel_sort import SortBackend
+from patient_service.application.dto.sorting import PatientSortField, SortOrder
 from patient_service.application.interactors.patient.admit_patient import (
     AdmitPatient,
     AdmitPatientRequest,
@@ -54,9 +56,25 @@ async def admit_patient(
 async def list_patients(
     interactor: FromDishka[ListPatients],
     _token: BearerToken,
+    *,
     patient_status: Annotated[PatientStatus | None, Query(alias="status")] = None,
+    sort_by: Annotated[
+        PatientSortField | None,
+        Query(description="Sort the result with the parallel merge sort library"),
+    ] = None,
+    order: Annotated[SortOrder, Query()] = SortOrder.ASC,
+    threads: Annotated[int, Query(ge=1, description="Initial number of parallel workers")] = 1,
+    backend: Annotated[
+        SortBackend | None, Query(description="Defaults to the service configuration")
+    ] = None,
 ) -> ListPatientsResponse:
-    request = ListPatientsRequest(status=patient_status)
+    request = ListPatientsRequest(
+        status=patient_status,
+        sort_by=sort_by,
+        order=order,
+        workers=threads,
+        backend=backend,
+    )
     return await interactor.execute(request)
 
 

@@ -84,6 +84,7 @@ known-first-party = [
     "gateway_service",
     "storage_service",
     "auth_service",
+    "parallel_sort",
 ]
 combine-as-imports = true
 force-sort-within-sections = true
