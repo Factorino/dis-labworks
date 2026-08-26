@@ -12,6 +12,7 @@ from pydantic_settings import (
 )
 
 from gateway_service.main.config.api import APIConfig
+from gateway_service.main.config.auth import AuthConfig
 from gateway_service.main.config.base import BaseConfig
 from gateway_service.main.config.clients import ClientsConfig
 from gateway_service.main.config.logging import LoggingConfig
@@ -58,6 +59,7 @@ class Config(BaseConfig):
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
     tracing: TracingConfig = Field(default_factory=TracingConfig)
     clients: ClientsConfig = Field(default_factory=ClientsConfig)
+    auth: AuthConfig = Field(default_factory=AuthConfig)
 
     @classmethod
     @override

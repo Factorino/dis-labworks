@@ -24,3 +24,7 @@ class IProxyClient(Protocol):
 
 class IPatientServiceClient(IProxyClient, Protocol):
     pass
+
+
+class IAuthServiceClient(IProxyClient, Protocol):
+    pass

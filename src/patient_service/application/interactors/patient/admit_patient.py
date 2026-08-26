@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from patient_service.application.dto.base import DTO
 from patient_service.application.dto.views.patient import PatientView
+from patient_service.application.interfaces.auth import IIdentityProvider
 from patient_service.application.interfaces.interactor import Interactor
 from patient_service.application.interfaces.patient_repository import IPatientRepository
 from patient_service.application.interfaces.transaction_manager import (
@@ -30,14 +31,18 @@ class AdmitPatientResponse(DTO):
 class AdmitPatient(Interactor[AdmitPatientRequest, AdmitPatientResponse]):
     def __init__(
         self,
+        identity_provider: IIdentityProvider,
         patient_repository: IPatientRepository,
         transaction_manager: AbstractTransactionManager,
     ) -> None:
+        self._idp: IIdentityProvider = identity_provider
         self._repo: IPatientRepository = patient_repository
         self._txm: AbstractTransactionManager = transaction_manager
 
     @override
     async def execute(self, request: AdmitPatientRequest) -> AdmitPatientResponse:
+        await self._idp.get_user()
+
         patient = Patient(
             id=PatientId(uuid4()),
             full_name=FullName(

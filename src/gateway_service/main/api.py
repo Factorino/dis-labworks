@@ -8,6 +8,7 @@ import httpx
 from starlette.middleware.cors import CORSMiddleware
 import uvicorn
 
+from gateway_service.application.errors import AuthenticationError
 from gateway_service.infrastructure.tracing.errors import MissingTraceIdError
 from gateway_service.main.config.config import Config, load_config
 from gateway_service.main.di.container import create_container
@@ -73,6 +74,7 @@ def _include_routers(app: FastAPI) -> None:
 
 def _include_handlers(app: FastAPI) -> None:
     app.add_exception_handler(MissingTraceIdError, app_error_handler)
+    app.add_exception_handler(AuthenticationError, app_error_handler)
     app.add_exception_handler(httpx.HTTPError, app_error_handler)
     app.add_exception_handler(Exception, app_error_handler)
 

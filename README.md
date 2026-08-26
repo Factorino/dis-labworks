@@ -37,6 +37,12 @@
   опубликованного отчёта, не дожидаясь его сохранения. Trace id едет в заголовке
   сообщения и восстанавливается в логах консьюмера. Сообщения, которые обработать не
   удалось, после `delivery_limit` попыток уходят в `storage.report-files.dlq`.
+- ЛР 06: сервис `auth-service` — регистрация, вход и выдача JWT (RS256) поверх собственной
+  БД `auth-db`. Приватный ключ есть только у него; `gateway-service` и `patient-service`
+  проверяют токен локально по публичному ключу — проверка живёт в интеракторах, за портом
+  `IIdentityProvider`. Всё, кроме `/auth/*`, требует заголовка
+  `Authorization: Bearer <token>`. `storage-service` (вслед за `report-service`) больше не
+  публикуется на хост: снаружи остались только шлюз, `patient-service` и `auth-service`.
 
 ## Конфигурация
 
@@ -48,12 +54,20 @@ cp .config/patient-configs.example.toml .config/patient-configs.toml
 cp .config/report-configs.example.toml .config/report-configs.toml
 cp .config/gateway-configs.example.toml .config/gateway-configs.toml
 cp .config/storage-configs.example.toml .config/storage-configs.toml
+cp .config/auth-configs.example.toml .config/auth-configs.toml
+```
+
+И сгенерируйте пару ключей для подписи токенов (кладётся в `.config/secrets/`, не
+коммитится):
+
+```bash
+just gen-keys
 ```
 
 - `.config/.env` — credentials и порты (не коммитится). Читают docker compose (поднимает
-  `patient-db` и `rabbitmq`) и сами сервисы (переопределяют одноимённые ключи `PATIENT_DB_*`/
-  `RABBITMQ_*`/`PATIENT_API_PORT`/`REPORT_API_PORT`/`GATEWAY_API_PORT` в соответствующих
-  `*-configs.toml`).
+  `patient-db`, `auth-db` и `rabbitmq`) и сами сервисы (переопределяют одноимённые ключи
+  `PATIENT_DB_*`/`AUTH_DB_*`/`RABBITMQ_*`/`PATIENT_API_PORT`/`REPORT_API_PORT`/
+  `GATEWAY_API_PORT`/`AUTH_API_PORT` в соответствующих `*-configs.toml`).
 - `.config/patient-configs.toml` — основной конфиг patient-service (api, database), без секретов.
   По умолчанию `database.host = "patient-db"` — для запуска в Docker. При запуске сервиса **с
   хоста** добавляйте `PATIENT_DB_HOST=localhost` перед командой — переопределит `host` без
@@ -74,7 +88,13 @@ cp .config/storage-configs.example.toml .config/storage-configs.toml
 - `.config/patient-configs.toml` — помимо api/database содержит `[clients]` — базовый URL и
   таймаут клиента к report-service (`PATIENT_REPORT_SERVICE_URL`), через который patient-service
   сам получает данные для `/reports/*`.
-- Каждый сервис (`patient`/`report`/`gateway`/`storage`) также читает секции `[logging]`
+- `.config/auth-configs.toml` — конфиг auth-service (api, database, jwt). Своя БД `auth-db`
+  в отдельном контейнере (`AUTH_DB_*`, на хосте порт 5433) — с БД пациентов он не
+  пересекается. Секция `[jwt]` — алгоритм, пути к ключам и время жизни токенов.
+- `.config/patient-configs.toml` и `.config/gateway-configs.toml` — секции `[auth]`: путь к
+  **публичному** ключу, алгоритм, заголовок и схема. Эти сервисы токены только проверяют.
+  У gateway в `[clients]` добавился `auth_service_url` (`GATEWAY_AUTH_SERVICE_URL`).
+- Каждый сервис (`patient`/`report`/`gateway`/`storage`/`auth`) также читает секции `[logging]`
   (уровень и JSON/консольный формат — `*_LOG_LEVEL`/`*_LOG_JSON`) и `[tracing]` (заголовок
   trace id и обязателен ли он — `TRACE_ID_HEADER`/`*_TRACE_ID_REQUIRED`).
 
@@ -96,13 +116,14 @@ just up-silent   # в фоне
 
 ```bash
 just dev-env    # установить зависимости
-just up-local   # БД в Docker + миграции + все три сервиса на хосте
+just up-local   # БД в Docker + миграции + все сервисы на хосте
 ```
 
-`just up-local` сам вызывает `just migrate`, затем поднимает patient-service, report-service,
-storage-service и gateway-service параллельно в одном терминале (Ctrl+C останавливает все
-четыре). Поднять сервис по отдельности (например, чтобы перезапустить только один) можно через
-`just patient-service` / `just report-service` / `just storage-service` / `just gateway-service`.
+`just up-local` сам вызывает `just migrate` и `just migrate-auth`, затем поднимает
+auth-service, patient-service, report-service, storage-service и gateway-service параллельно в
+одном терминале (Ctrl+C останавливает все пять). Поднять сервис по отдельности (например,
+чтобы перезапустить только один) можно через `just patient-service` / `just report-service` /
+`just storage-service` / `just auth-service` / `just gateway-service`.
 `just report-service` и `just storage-service` сами поднимают брокер (`just up-broker`) и ходят
 в него на `localhost:5672`; отдельно его можно запустить той же командой.
 
@@ -111,17 +132,49 @@ storage-service и gateway-service параллельно в одном терм
 `patient-db` внутри докер-сети независимо от того, где крутится сам сервис. Для генерации новой
 миграции: `just generate-migration NAME` (запускается с хоста).
 
-Swagger UI: http://localhost:8000/docs (patient-service), http://localhost:8002/docs
-(storage-service), http://localhost:8080/docs (gateway-service — единая точка входа для
-Postman/клиентов). `report-service` наружу не публикуется — он доступен только внутри сети
-`dis-nw` (а при `just up-local`, где он крутится прямо на хосте, — на http://localhost:8001/docs).
+У auth-service своя БД и свой alembic (`alembic.auth.ini`): `just migrate-auth` и
+`just generate-auth-migration NAME`. Саму базу создаёт контейнер `auth-db` из `AUTH_DB_NAME` —
+alembic накатывает в неё только таблицы.
 
-Экспорт отчёта в файловое хранилище:
+Swagger UI: http://localhost:8080/docs (gateway-service — единая точка входа для
+Postman/клиентов), http://localhost:8000/docs (patient-service), http://localhost:8003/docs
+(auth-service). `report-service` и `storage-service` с ЛР 06 наружу не публикуются — они
+доступны только внутри сети `dis-nw` (при `just up-local`, где они крутятся прямо на хосте, —
+на http://localhost:8001/docs и http://localhost:8002/docs).
+
+## Авторизация (ЛР 06)
+
+Токен выдаёт `auth-service`; `gateway-service` и `patient-service` его проверяют. Всё, кроме
+`/auth/*`, требует заголовка `Authorization: Bearer <token>` — иначе `401` с
+`WWW-Authenticate: Bearer`.
 
 ```bash
-curl -X POST http://localhost:8000/reports/patients/export   # 202, дальше через очередь
-curl http://localhost:8002/files                             # список файлов в хранилище
-curl http://localhost:8002/files/<file-name>                 # скачать CSV
+curl -X POST localhost:8080/auth/register -H 'Content-Type: application/json' \
+     -d '{"username":"doctor","password":"password123"}'
+
+TOKEN=$(curl -s -X POST localhost:8080/auth/login \
+     -d 'username=doctor&password=password123' | jq -r .access_token)
+
+curl -i localhost:8080/patients                                     # 401, до patient-service не дойдёт
+curl -i localhost:8080/patients -H "Authorization: Bearer $TOKEN"   # 200
+curl -i localhost:8000/reports/patients                             # 401 — мимо шлюза тоже закрыто
+curl -i localhost:8080/patients -H 'Authorization: Bearer garbage'  # 401
+curl localhost:8080/auth/me -H "Authorization: Bearer $TOKEN"       # кто я
+```
+
+`access_token` живёт 15 минут, `refresh_token` — 7 дней; обновление — `POST /auth/refresh`
+с телом `{"refresh_token": "..."}`. Инвалидации токенов нет (упрощённый вариант): выданный
+токен действителен до истечения срока.
+
+Ключи создаются `just gen-keys` в `.config/secrets/`. Приватный нужен только auth-service,
+остальные читают `public.pem` — путь задаётся в секции `[auth]` их конфигов.
+
+Экспорт отчёта в файловое хранилище (ЛР 04–ЛР 05):
+
+```bash
+curl -X POST localhost:8000/reports/patients/export -H "Authorization: Bearer $TOKEN"  # 202
+docker compose -f docker/docker-compose.yml --env-file=./.config/.env \
+  exec storage-service ls /app/storage   # файлы в хранилище (порт 8002 наружу закрыт)
 ```
 
 Очередь видна в RabbitMQ UI: http://localhost:15672 (guest/guest). Если остановить

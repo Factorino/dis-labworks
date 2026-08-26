@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import structlog
 
+from patient_service.application.errors.auth import AuthenticationError
 from patient_service.application.errors.base import (
     AlreadyExistsError,
     InternalError,
@@ -26,6 +27,7 @@ _ERROR_STATUS_CODE: Final[Mapping[type[AppError], int]] = MappingProxyType(
         DomainError: status.HTTP_400_BAD_REQUEST,
         # Application errors — base
         MissingTraceIdError: status.HTTP_400_BAD_REQUEST,
+        AuthenticationError: status.HTTP_401_UNAUTHORIZED,
         NotFoundError: status.HTTP_404_NOT_FOUND,
         AlreadyExistsError: status.HTTP_409_CONFLICT,
         UpstreamServiceError: status.HTTP_502_BAD_GATEWAY,
@@ -38,6 +40,9 @@ _ERROR_STATUS_CODE: Final[Mapping[type[AppError], int]] = MappingProxyType(
     }
 )
 
+
+# RFC 9110 requires a challenge on every 401; the scheme is the only one we issue.
+_UNAUTHORIZED_HEADERS: Final[Mapping[str, str]] = MappingProxyType({"WWW-Authenticate": "Bearer"})
 
 _logger: structlog.stdlib.BoundLogger = structlog.stdlib.get_logger(__name__)
 
@@ -84,7 +89,17 @@ async def app_error_handler(_request: Request, exception: Exception) -> JSONResp
 
     await _log_error(error, error_status_code, error_response)
 
-    return JSONResponse(status_code=error_status_code, content=error_response)
+    return JSONResponse(
+        status_code=error_status_code,
+        content=error_response,
+        headers=_unauthorized_headers(error_status_code),
+    )
+
+
+def _unauthorized_headers(error_status_code: int) -> dict[str, str] | None:
+    if error_status_code != status.HTTP_401_UNAUTHORIZED:
+        return None
+    return dict(_UNAUTHORIZED_HEADERS)
 
 
 async def _log_error(

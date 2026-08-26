@@ -40,6 +40,10 @@ max_age = 600
 # The gateway no longer proxies to report-service directly — reports are
 # fetched by patient-service, which the gateway routes to as usual.
 patient_service_url = "http://patient-service:8000"
+# Base URL of auth-service. /auth/* is proxied there untouched — it is the only
+# branch reachable without a token. On the host set
+# GATEWAY_AUTH_SERVICE_URL=http://localhost:8003 instead.
+auth_service_url = "http://auth-service:8003"
 # Timeout (seconds) for requests to the upstream service.
 timeout = 5.0
 
@@ -57,3 +61,12 @@ trace_id_header = "X-Trace-Id"
 # Reject requests without the header instead of generating an id
 # (env: GATEWAY_TRACE_ID_REQUIRED).
 trace_id_required = false
+
+[auth]
+# JWT verification. The gateway only ever verifies: auth-service holds the private
+# key, everyone else reads the public one (`just gen-keys` writes both).
+algorithm = "RS256"
+public_key_path = "./.config/secrets/public.pem"
+# Header and scheme carrying the access token on incoming requests.
+header = "Authorization"
+scheme = "Bearer"

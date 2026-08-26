@@ -15,6 +15,7 @@ from patient_service.application.interactors.report.list_patients_report import 
 from patient_service.application.interactors.report.patients_status_summary import (
     PatientsStatusSummary,
 )
+from patient_service.application.interfaces.auth import IIdentityProvider
 from patient_service.application.interfaces.patient_repository import IPatientRepository
 from patient_service.application.interfaces.report_client import IReportClient
 from patient_service.application.interfaces.transaction_manager import (
@@ -28,51 +29,75 @@ class InteractorsProvider(Provider):
     @provide
     def admit_patient(
         self,
+        identity_provider: IIdentityProvider,
         patient_repository: IPatientRepository,
         transaction_manager: AbstractTransactionManager,
     ) -> AdmitPatient:
-        return AdmitPatient(patient_repository, transaction_manager)
+        return AdmitPatient(identity_provider, patient_repository, transaction_manager)
 
     @provide
-    def get_patient(self, patient_repository: IPatientRepository) -> GetPatient:
-        return GetPatient(patient_repository)
+    def get_patient(
+        self,
+        identity_provider: IIdentityProvider,
+        patient_repository: IPatientRepository,
+    ) -> GetPatient:
+        return GetPatient(identity_provider, patient_repository)
 
     @provide
-    def list_patients(self, patient_repository: IPatientRepository) -> ListPatients:
-        return ListPatients(patient_repository)
+    def list_patients(
+        self,
+        identity_provider: IIdentityProvider,
+        patient_repository: IPatientRepository,
+    ) -> ListPatients:
+        return ListPatients(identity_provider, patient_repository)
 
     @provide
     def prescribe_treatment(
         self,
+        identity_provider: IIdentityProvider,
         patient_repository: IPatientRepository,
         transaction_manager: AbstractTransactionManager,
     ) -> PrescribeTreatment:
-        return PrescribeTreatment(patient_repository, transaction_manager)
+        return PrescribeTreatment(identity_provider, patient_repository, transaction_manager)
 
     @provide
     def discharge_patient(
         self,
+        identity_provider: IIdentityProvider,
         patient_repository: IPatientRepository,
         transaction_manager: AbstractTransactionManager,
     ) -> DischargePatient:
-        return DischargePatient(patient_repository, transaction_manager)
+        return DischargePatient(identity_provider, patient_repository, transaction_manager)
 
     @provide
     def delete_patient(
         self,
+        identity_provider: IIdentityProvider,
         patient_repository: IPatientRepository,
         transaction_manager: AbstractTransactionManager,
     ) -> DeletePatient:
-        return DeletePatient(patient_repository, transaction_manager)
+        return DeletePatient(identity_provider, patient_repository, transaction_manager)
 
     @provide
-    def list_patients_report(self, report_client: IReportClient) -> ListPatientsReport:
-        return ListPatientsReport(report_client)
+    def list_patients_report(
+        self,
+        identity_provider: IIdentityProvider,
+        report_client: IReportClient,
+    ) -> ListPatientsReport:
+        return ListPatientsReport(identity_provider, report_client)
 
     @provide
-    def patients_status_summary(self, report_client: IReportClient) -> PatientsStatusSummary:
-        return PatientsStatusSummary(report_client)
+    def patients_status_summary(
+        self,
+        identity_provider: IIdentityProvider,
+        report_client: IReportClient,
+    ) -> PatientsStatusSummary:
+        return PatientsStatusSummary(identity_provider, report_client)
 
     @provide
-    def export_patients_report(self, report_client: IReportClient) -> ExportPatientsReport:
-        return ExportPatientsReport(report_client)
+    def export_patients_report(
+        self,
+        identity_provider: IIdentityProvider,
+        report_client: IReportClient,
+    ) -> ExportPatientsReport:
+        return ExportPatientsReport(identity_provider, report_client)

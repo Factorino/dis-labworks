@@ -75,3 +75,14 @@ trace_id_header = "X-Trace-Id"
 # Reject requests without the header instead of generating an id
 # (env: PATIENT_TRACE_ID_REQUIRED).
 trace_id_required = false
+
+[auth]
+# JWT verification. patient-service only ever verifies: auth-service holds the
+# private key, everyone else reads the public one (`just gen-keys` writes both).
+# /reports/* is reachable from outside without passing through the gateway, so the
+# check is repeated here rather than trusted from upstream.
+algorithm = "RS256"
+public_key_path = "./.config/secrets/public.pem"
+# Header and scheme carrying the access token on incoming requests.
+header = "Authorization"
+scheme = "Bearer"

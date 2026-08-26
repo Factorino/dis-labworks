@@ -1,0 +1,79 @@
+# Example configuration file for auth-service.
+# Copy this file to auth-configs.toml and adjust values as needed.
+# DB credentials, ports and db host are deployment-specific and come from
+# .env / process env instead (see .env.example) — those override the same
+# keys here (AUTH_DB_HOST/PORT/USERNAME/PASSWORD/NAME, AUTH_API_PORT,
+# AUTH_PRIVATE_KEY_PATH, AUTH_PUBLIC_KEY_PATH).
+#
+# The file path is set via the CONFIG_PATH environment variable
+# (defaults to ./.config/auth-configs.toml); .env's path via ENV_PATH
+# (defaults to ./.config/.env).
+
+[api]
+# Address the service listens on
+host = "0.0.0.0"
+# HTTP server port (normally overridden by .env's AUTH_API_PORT)
+port = 8003
+# Number of application workers
+workers = 1
+# Debug mode (do not enable in production)
+debug = false
+# Environment: "development", "production" or "testing"
+environment = "development"
+
+[api.cors]
+# Allowed origins. "*" allows all.
+allow_origins = ["*"]
+# Allow credentials (cookies, authorization) in CORS requests
+allow_credentials = false
+# Allowed HTTP methods. "*" allows all.
+allow_methods = ["*"]
+# Allowed headers. "*" allows all.
+allow_headers = ["*"]
+# Preflight request cache duration, in seconds
+max_age = 600
+
+[database]
+# SQLAlchemy driver. For SQLite use a value with the "sqlite" prefix,
+# e.g. "sqlite+aiosqlite"; in that case db_path is used instead of host/port/etc.
+driver = "postgresql+psycopg"
+# auth-service owns its own Postgres instance — "auth-db" is its service name in
+# docker-compose.yml (dis-nw network), used when auth-service itself runs in
+# Docker. For running the service on the host set AUTH_DB_HOST=localhost in the
+# environment instead (already done for you by `just auth-service`).
+host = "auth-db"
+# Port, username, password and db_name are normally overridden by .env /
+# process env (AUTH_DB_PORT/USERNAME/PASSWORD/NAME); values below are fallbacks.
+port = 5432
+db_name = "auth-db"
+# Path to the SQLite file (used only if driver starts with "sqlite")
+db_path = "data/auth-db.sqlite"
+
+[jwt]
+# Signing algorithm. RS256 is asymmetric: only auth-service holds the private
+# key, every other service verifies tokens with the public one.
+algorithm = "RS256"
+# Key paths. Generate the pair with `just gen-keys` (the directory is gitignored).
+private_key_path = "./.config/secrets/private.pem"
+public_key_path = "./.config/secrets/public.pem"
+# Where the token is carried on incoming requests.
+header = "Authorization"
+scheme = "Bearer"
+# Token lifetimes, in minutes.
+access_ttl_minutes = 15
+refresh_ttl_minutes = 10080
+
+[logging]
+# Root log level: DEBUG / INFO / WARNING / ERROR (env: AUTH_LOG_LEVEL).
+level = "INFO"
+# JSON lines when true (structlog JSONRenderer), colored console output when false
+# (env: AUTH_LOG_JSON).
+json_format = true
+
+[tracing]
+# Header carrying the trace id across services; a new id is generated when the
+# request has none (env: TRACE_ID_HEADER — keep it identical for every service).
+trace_id_header = "X-Trace-Id"
+# Reject requests without the header instead of generating an id
+# (env: AUTH_TRACE_ID_REQUIRED).
+trace_id_required = false

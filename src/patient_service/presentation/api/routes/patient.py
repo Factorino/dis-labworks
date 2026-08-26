@@ -35,6 +35,7 @@ from patient_service.application.interactors.patient.prescribe_treatment import 
 )
 from patient_service.domain.entities.patient_id import PatientId
 from patient_service.domain.enums import PatientStatus
+from patient_service.presentation.api.dependencies.auth import BearerToken
 
 
 router = APIRouter(prefix="/patients", tags=["Patients"], route_class=DishkaRoute)
@@ -44,6 +45,7 @@ router = APIRouter(prefix="/patients", tags=["Patients"], route_class=DishkaRout
 async def admit_patient(
     request: AdmitPatientRequest,
     interactor: FromDishka[AdmitPatient],
+    _token: BearerToken,
 ) -> AdmitPatientResponse:
     return await interactor.execute(request)
 
@@ -51,6 +53,7 @@ async def admit_patient(
 @router.get("")
 async def list_patients(
     interactor: FromDishka[ListPatients],
+    _token: BearerToken,
     patient_status: Annotated[PatientStatus | None, Query(alias="status")] = None,
 ) -> ListPatientsResponse:
     request = ListPatientsRequest(status=patient_status)
@@ -61,6 +64,7 @@ async def list_patients(
 async def get_patient(
     patient_id: PatientId,
     interactor: FromDishka[GetPatient],
+    _token: BearerToken,
 ) -> GetPatientResponse:
     request = GetPatientRequest(patient_id=patient_id)
     return await interactor.execute(request)
@@ -71,6 +75,7 @@ async def prescribe_treatment(
     patient_id: PatientId,
     body: PrescribeTreatmentBody,
     interactor: FromDishka[PrescribeTreatment],
+    _token: BearerToken,
 ) -> PrescribeTreatmentResponse:
     request = PrescribeTreatmentRequest(patient_id=patient_id, treatment=body.treatment)
     return await interactor.execute(request)
@@ -80,6 +85,7 @@ async def prescribe_treatment(
 async def discharge_patient(
     patient_id: PatientId,
     interactor: FromDishka[DischargePatient],
+    _token: BearerToken,
 ) -> DischargePatientResponse:
     request = DischargePatientRequest(patient_id=patient_id)
     return await interactor.execute(request)
@@ -89,6 +95,7 @@ async def discharge_patient(
 async def delete_patient(
     patient_id: PatientId,
     interactor: FromDishka[DeletePatient],
+    _token: BearerToken,
 ) -> None:
     request = DeletePatientRequest(patient_id=patient_id)
     await interactor.execute(request)

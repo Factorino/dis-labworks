@@ -12,7 +12,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev
 
-COPY alembic.patient.ini README.md ./
+COPY alembic.patient.ini alembic.auth.ini README.md ./
 COPY src ./src
 
 RUN uv sync --frozen --no-dev

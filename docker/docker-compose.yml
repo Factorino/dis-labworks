@@ -20,6 +20,25 @@ services:
       timeout: 5s
       retries: 10
 
+  auth-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${AUTH_DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${AUTH_DB_NAME:-auth-db}
+    ports:
+      - "${AUTH_DB_PORT:-5433}:5432"
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    networks:
+      - dis-nw
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_DB_USERNAME:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   rabbitmq:
     image: rabbitmq:4-management-alpine
     restart: unless-stopped
@@ -103,12 +122,35 @@ services:
     volumes:
       - ../.config:/app/.config:ro
       - storage-data:/app/storage
-    ports:
-      - "${STORAGE_API_PORT:-8002}:8002"
+    # Internal only: files arrive through the RabbitMQ queue (ЛР5), so its HTTP API
+    # is not an entry point and since ЛР6 stays off the host.
     networks:
       - dis-nw
     depends_on:
       rabbitmq:
+        condition: service_healthy
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        SERVICE_MODULE: auth_service.main.api
+    restart: unless-stopped
+    env_file:
+      - ../.config/.env
+    environment:
+      CONFIG_PATH: /app/.config/auth-configs.toml
+      AUTH_DB_HOST: auth-db
+      AUTH_DB_PORT: 5432
+    volumes:
+      - ../.config:/app/.config:ro
+    ports:
+      - "${AUTH_API_PORT:-8003}:8003"
+    networks:
+      - dis-nw
+    depends_on:
+      auth-db:
         condition: service_healthy
 
   gateway-service:
@@ -123,6 +165,7 @@ services:
     environment:
       CONFIG_PATH: /app/.config/gateway-configs.toml
       GATEWAY_PATIENT_SERVICE_URL: http://patient-service:8000
+      GATEWAY_AUTH_SERVICE_URL: http://auth-service:8003
     volumes:
       - ../.config:/app/.config:ro
     ports:
@@ -131,6 +174,7 @@ services:
       - dis-nw
     depends_on:
       - patient-service
+      - auth-service
 
 networks:
   dis-nw:
@@ -138,5 +182,6 @@ networks:
 
 volumes:
   patient-db-data:
+  auth-db-data:
   storage-data:
   rabbitmq-data:

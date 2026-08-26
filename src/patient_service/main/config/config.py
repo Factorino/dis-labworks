@@ -12,6 +12,7 @@ from pydantic_settings import (
 )
 
 from patient_service.main.config.api import APIConfig
+from patient_service.main.config.auth import AuthConfig
 from patient_service.main.config.base import BaseConfig
 from patient_service.main.config.clients import ClientsConfig
 from patient_service.main.config.database import DatabaseConfig
@@ -60,6 +61,7 @@ class Config(BaseConfig):
     tracing: TracingConfig = Field(default_factory=TracingConfig)
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     clients: ClientsConfig = Field(default_factory=ClientsConfig)
+    auth: AuthConfig = Field(default_factory=AuthConfig)
 
     @classmethod
     @override

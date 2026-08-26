@@ -35,3 +35,7 @@ class TracedAsyncClient(httpx.AsyncClient):
 
 class PatientServiceHttpClient(TracedAsyncClient):
     pass
+
+
+class AuthServiceHttpClient(TracedAsyncClient):
+    pass
